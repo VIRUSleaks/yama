@@ -759,14 +759,16 @@ SetPrices(p, b) {
         return
     rp := IniRead(INI, "remote", "weed_pay", "665")
     rb := IniRead(INI, "remote", "weed_bud", "5")
-    if (Integer(p) = Integer(rp))
+    if (Integer(p) = Integer(rp)) {
         try IniDelete(INI, "earn", "weed_pay")
-    else
+    } else {
         IniWrite(Integer(p), INI, "earn", "weed_pay")
-    if (Integer(b) = Integer(rb))
+    }
+    if (Integer(b) = Integer(rb)) {
         try IniDelete(INI, "earn", "weed_bud")
-    else
+    } else {
         IniWrite(Integer(b), INI, "earn", "weed_bud")
+    }
     LoadPrices()
 }
 
