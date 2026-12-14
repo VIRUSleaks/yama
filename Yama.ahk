@@ -5,7 +5,7 @@ SetWorkingDir A_ScriptDir
 CoordMode "Mouse", "Screen"
 
 ;==============================================================================
-;   Y A M A  2.2  -  one menu for all your bots
+;   Y A M A  2.3  -  one menu for all your bots
 ;
 ;   Default hotkeys (change them in Settings - they are saved in yama_settings.ini):
 ;   Insert             show / hide this menu
@@ -21,7 +21,7 @@ if !A_IsAdmin {
     ExitApp
 }
 
-YAMA_VERSION := "2.2"
+YAMA_VERSION := "2.3"
 
 ; ---- remote updates --------------------------------------------------------
 ; The folder online that holds version.ini and every YAMA file (GitHub "raw" link).
@@ -728,7 +728,8 @@ UpdateOverlay() {
 ; Delete or the arrow keys by itself. Hand them to it so the login boxes work.
 PageKeys(wParam, lParam, nMsg, hWnd) {
     static keys := Map(8, 1, 9, 1, 13, 1, 35, 1, 36, 1, 37, 1, 38, 1, 39, 1, 40, 1, 46, 1)
-    if !keys.Has(wParam)
+    static ctrlKeys := Map(65, 1, 67, 1, 86, 1, 88, 1, 89, 1, 90, 1)      ; Ctrl + A, C, V, X, Y, Z
+    if !(keys.Has(wParam) || (ctrlKeys.Has(wParam) && GetKeyState("Ctrl")))
         return
     try {
         if (WinGetClass("ahk_id " hWnd) != "Internet Explorer_Server")
