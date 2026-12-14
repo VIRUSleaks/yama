@@ -250,11 +250,15 @@ YamaStats() {
 if (A_Args.Length >= 1 && A_Args[1] = "start")
     SetTimer(YamaStats, 1000)
 
-; ---- Yama launcher: "start [speed 1-7]" ----
+; ---- Yama launcher: "start [speed 1-7] [auto accept job 0/1]" ----
 if (A_Args.Length >= 1 && A_Args[1] = "start") {
     if (A_Args.Length >= 2 && IsInteger(A_Args[2]) && A_Args[2] >= 1 && A_Args[2] <= SPEEDS.Length) {
         SPEED_I := Integer(A_Args[2])
         HUD["SpeedSel"].Value := SPEED_I
+    }
+    if (A_Args.Length >= 3) {
+        CFG.autoAccept := (A_Args[3] = "1")
+        try HUD["CbA"].Value := CFG.autoAccept ? 1 : 0
     }
     ToggleRun()
 }
