@@ -5,7 +5,7 @@ SetWorkingDir A_ScriptDir
 CoordMode "Mouse", "Screen"
 
 ;==============================================================================
-;   Y A M A  2.1  -  one menu for all your bots
+;   Y A M A  2.2  -  one menu for all your bots
 ;
 ;   Default hotkeys (change them in Settings - they are saved in yama_settings.ini):
 ;   Insert             show / hide this menu
@@ -21,7 +21,7 @@ if !A_IsAdmin {
     ExitApp
 }
 
-YAMA_VERSION := "2.1"
+YAMA_VERSION := "2.2"
 
 ; ---- remote updates --------------------------------------------------------
 ; The folder online that holds version.ini and every YAMA file (GitHub "raw" link).
@@ -71,6 +71,7 @@ UPD := {state: "none", ver: "", notes: [], files: [], pct: 0, msg: ""}
 ; ---- login (only for looks: no checking) ----
 USER_NAME := IniRead(INI, "user", "name", "")
 USER_ID   := IniRead(INI, "user", "id", "")
+USER_AVATAR := IniRead(INI, "user", "avatar", "")
 
 ; ---- YAMA hotkeys ----
 HK_ORDER := ["menu", "stop", "quit"]
@@ -156,7 +157,7 @@ PollCmd() {
 }
 
 HandleCmd(line) {
-    global optHide, optMulti, optOverlay, USER_NAME, USER_ID, SUMMARY, WIZ_DONE
+    global optHide, optMulti, optOverlay, USER_NAME, USER_ID, USER_AVATAR, SUMMARY, WIZ_DONE
     p := StrSplit(line, "|")
     c := p[1]
     if (c = "login" && p.Length >= 4) {
@@ -173,12 +174,25 @@ HandleCmd(line) {
     if (c = "logout") {
         USER_NAME := ""
         USER_ID := ""
+        USER_AVATAR := ""
         ForgetUser()
         PushState()
         return
     }
     if (USER_NAME = "" && c != "drag" && c != "hide" && c != "exit")
         return                               ; nothing else until you log in
+    if (c = "avatar") {
+        url := Trim(SubStr(line, 8))                    ; everything after "avatar|"
+        if (url = "") {
+            USER_AVATAR := ""
+            try IniDelete(INI, "user", "avatar")
+        } else if (StrLen(url) <= 300 && RegExMatch(url, "i)^https://[^\s`"'<>|]+\.(png|jpe?g|gif)(\?[^\s`"'<>|]*)?$")) {
+            USER_AVATAR := url
+            IniWrite(url, INI, "user", "avatar")
+        }
+        PushState()
+        return
+    }
     if (c = "accent" && p.Length >= 3) {
         SetAccent(p[2], p[3])
         PushState()
@@ -313,7 +327,7 @@ PushState() {
         hj := ""
         for k in HK_ORDER
             hj .= (hj = "" ? "" : ",") Q(k) ":" Q(HkName(HK[k]))
-        uj := (USER_NAME = "") ? "null" : '{"name":' Q(USER_NAME) ',"id":' Q(USER_ID) '}'
+        uj := (USER_NAME = "") ? "null" : '{"name":' Q(USER_NAME) ',"id":' Q(USER_ID) ',"avatar":' Q(USER_AVATAR) '}'
         js := '{"screen":' Q(A_ScreenWidth "x" A_ScreenHeight)
             . ',"user":' uj
             . ',"dir":' Q(A_ScriptDir "\bots")
@@ -1000,4 +1014,5 @@ DoUpdate() {
 ForgetUser() {
     try IniDelete(INI, "user", "name")
     try IniDelete(INI, "user", "id")
+    try IniDelete(INI, "user", "avatar")
 }
