@@ -83,7 +83,7 @@ html,body{margin:0;padding:0;width:900px;height:600px;overflow:hidden;background
 .opt .ic{margin-right:10px}
 .opt.on{color:#fff}
 .opt.on .ic{color:#C98EA0}
-.big{height:290px;margin-top:12px;text-align:center;padding-top:50px}
+.big{height:290px;margin-top:12px;text-align:center;padding-top:26px}
 .big .pin{font-size:34px;color:#965D6E}
 .big .a{color:#fff;font-size:17px;font-weight:600;margin-top:14px}
 .big .b{color:#7A7A7C;font-size:12px;margin-top:4px}
@@ -159,6 +159,14 @@ html,body{margin:0;padding:0;width:900px;height:600px;overflow:hidden;background
 .pr{padding:2px 12px 0;font-size:12px;white-space:nowrap}
 .pr input{width:70px;height:26px;line-height:26px;border:1px solid #2A2527;border-radius:6px;background:#0F0E0F;color:#fff;font-family:"Segoe UI",sans-serif;font-size:12px;padding:0 8px;margin:0 14px 0 6px;outline:none;-ms-user-select:text;user-select:text;cursor:text}
 .lnk{cursor:pointer;color:#7A7A7C;font-size:11px}
+#mapv{position:absolute;left:0;top:0;width:900px;height:600px;background:#121112;display:none;z-index:40}
+#mapv .bar{position:absolute;left:0;top:0;width:900px;height:44px;background:#0C0B0C}
+#mapv .bk{position:absolute;left:8px;top:6px;height:32px;line-height:32px;padding:0 14px;border-radius:8px;background:#965D6E;color:#fff;font-weight:600;cursor:pointer;font-size:12px}
+#mapv .tt{position:absolute;left:170px;right:150px;top:0;height:44px;line-height:44px;text-align:center;color:#fff;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden}
+#mapv .tt span{color:#6E6E70;font-weight:400;font-size:11px}
+#mapv .ib{position:absolute;top:6px;width:36px;height:32px;line-height:32px;text-align:center;border-radius:8px;color:#C3C3C3;cursor:pointer;background:#1A1819}
+#mapv .ib:hover,#mapv .bk:hover{opacity:.9}
+#mapv .ld{position:absolute;left:0;right:0;top:280px;text-align:center;color:#6E6E70;font-size:13px}
 .ol{margin-top:10px;padding-bottom:12px}
 .ol .rw{position:relative;height:40px;margin:2px 12px 0}
 .ol input{position:absolute;left:0;top:0;width:440px;height:38px;line-height:38px;border:1px solid #2A2527;border-radius:8px;background:#0F0E0F;color:#fff;font-family:"Segoe UI",sans-serif;font-size:12px;padding:0 12px;outline:none;-ms-user-select:text;user-select:text;cursor:text}
@@ -184,6 +192,16 @@ html,body{margin:0;padding:0;width:900px;height:600px;overflow:hidden;background
   <div class="updp" id="updp" data-act="updopen" style="position:absolute;left:12px;right:12px;bottom:126px"><div class="a"><i class="ic">&#xE896;</i>&nbsp; Update available</div><div class="b" id="updpv"></div></div>
 </div>
 <div id="main"></div>
+<div id="mapv">
+  <div class="bar">
+    <div class="bk" data-act="mapclose"><i class="ic">&#xE72B;</i>&nbsp; Back to YAMA</div>
+    <div class="tt">Ornament map&nbsp;&nbsp;<span id="map_host"></span></div>
+    <div class="ib" data-act="mapback" title="Back" style="right:96px"><i class="ic" style="top:1px">&#xE72B;</i></div>
+    <div class="ib" data-act="mapreload" title="Reload" style="right:54px"><i class="ic" style="top:1px">&#xE72C;</i></div>
+    <div class="ib" data-act="mapext" title="Open in your browser" style="right:12px"><i class="ic" style="top:1px">&#xE8A7;</i></div>
+  </div>
+  <div class="ld">Loading the map...</div>
+</div>
 <div class="ov" id="ov_upd"><div class="mb">
   <div class="tt"><i class="ic" style="color:#C98EA0" id="updic">&#xE896;</i>&nbsp; <span id="updt">Update</span></div>
   <div class="ln" id="updn" style="margin-top:10px"></div>
@@ -325,9 +343,11 @@ function botPage(b){
 function ornamentPage(){
   return '<div class="page" id="page_ornament">' + headHtml("Ornament Finder", "Map of every ornament", "")
     + '<div class="card big"><div class="pin ic">&#xE707;</div><div class="a">Find the ornaments on the map</div>'
-    + '<div class="b">Opens the ornament map in your browser.</div>'
+    + '<div class="b" id="orn_how">Opens the ornament map inside YAMA.</div>'
     + '<div class="btn hot bt" data-act="open">' + ico("&#xE8A7;") + '&nbsp; Open map</div>'
-    + '<div class="btn bt2" id="copybtn" data-act="copy">' + ico("&#xE8C8;") + '&nbsp; Copy link</div></div>'
+    + '<div class="btn bt2" id="copybtn" data-act="copy">' + ico("&#xE8C8;") + '&nbsp; Copy link</div>'
+    + '<div class="lnk" id="mapin" data-act="opt" data-k="mapin" style="margin-top:12px;font-size:12px"></div>'
+    + '<div id="map_err" style="font-size:11px;color:#FFB74D;margin:6px 40px 0;line-height:15px"></div></div>'
     + '<div class="card ol"><div class="hd">' + ico("&#xE71B;") + 'Map link<span class="note" id="orn_src"></span></div>'
     + '<div class="rw"><input type="text" id="orn_url" maxlength="500" placeholder="Paste a new map link (https://...)" autocomplete="off">'
     + '<div class="b1" id="orn_save" data-act="ornsave">Save</div><div class="b2" data-act="ornreset">Reset</div></div>'
@@ -679,6 +699,16 @@ function ornSave(){
   try { $("orn_url").blur(); } catch (e) {}
   $("orn_er").innerHTML = '<span style="color:#5BE38A">Saved. Open map now uses your link.</span>';
 }
+function applyMap(){
+  var m = S.map || {on:0, inside:1, err:"", url:""};
+  $("mapv").style.display = (m.on && LOGGED) ? "block" : "none";
+  var h = m.url ? m.url.replace(/^https?:\/\//, "").replace(/\/.*$/, "") : "";
+  $("map_host").innerHTML = esc(h);
+  var mi = $("mapin"), lbl = ico(m.inside ? "&#xE73E;" : "&#xE711;") + "&nbsp; Open the map inside YAMA";
+  if (mi.innerHTML != lbl) { mi.innerHTML = lbl; mi.style.color = m.inside ? "#C3C3C3" : "#7A7A7C"; }
+  $("orn_how").innerHTML = m.inside ? "Opens the ornament map inside YAMA." : "Opens the ornament map in your browser.";
+  $("map_err").innerHTML = esc(m.err || "");
+}
 function applyOrn(){
   if (!S.orn) return;
   $("orn_src").innerHTML = S.orn.custom ? "your own link" : "from YAMA updates";
@@ -741,7 +771,7 @@ function apply(){
   else { t.style.color = "#5BE38A"; t.innerHTML = '<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#5BE38A;margin-right:6px"></span>' + (running + paused) + (running + paused == 1 ? " bot running" : " bots running"); }
   if (S.screen) { $("ftscr").innerHTML = S.screen.replace("x", " x ") + " · v" + esc(S.ver || ""); $("inf_scr").innerHTML = S.screen.replace("x", " x "); }
   $("inf_ver").innerHTML = "v" + esc(S.ver || "");
-  applyWiz(); applyUpd(); applySum(); applyPrice(); applyOrn();
+  applyWiz(); applyUpd(); applySum(); applyPrice(); applyOrn(); applyMap();
   if (S.dir) $("inf_dir").innerHTML = esc(S.dir);
   if (S.hk) {
     var ks = ["menu","stop","quit"];
@@ -861,6 +891,7 @@ document.onclick = function(ev){
   else if (a == "rem") { REM = !REM; el.className = "rem" + (REM ? " on" : ""); el.innerHTML = ico(REM ? "&#xE73A;" : "&#xE739;") + "Remember me"; }
   else if (a == "open") send("open");
   else if (a == "ornsave") ornSave();
+  else if (a == "mapclose" || a == "mapback" || a == "mapreload" || a == "mapext") send(a);
   else if (a == "ornreset") { $("orn_url").value = ""; ORN_FOCUS = false; send("orn|"); $("orn_er").innerHTML = "Back to the link from YAMA updates."; }
   else if (a == "copy") {
     send("copy");
