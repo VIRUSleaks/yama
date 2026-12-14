@@ -23,7 +23,7 @@ if !A_IsAdmin {
     ExitApp
 }
 
-YAMA_VERSION := "2.7"
+YAMA_VERSION := "2.8"
 
 ; ---- remote updates --------------------------------------------------------
 ; The folder online that holds version.ini and every YAMA file (GitHub "raw" link).
@@ -59,7 +59,12 @@ optOverlay := IniRead(INI, "options", "overlay", "1") = "1"
 optMapIn := IniRead(INI, "options", "mapin", "1") = "1"     ; open the Ornament map inside YAMA
 
 ; the map view inside YAMA (Edge WebView2), made the first time it is opened
-MAPV := {gui: "", ctl: "", wv: "", nwr: "", on: false, url: "", err: ""}
+MAPV := {gui: "", ctl: "", wv: "", nwr: "", zch: "", on: false, url: "", err: ""}
+MAP_ZOOMS := [50, 67, 75, 80, 90, 100, 110, 125, 150, 175, 200]
+MAP_ZOOM := 100     ; map page zoom in %
+try MAP_ZOOM := Integer(IniRead(INI, "options", "mapzoom", "100"))
+if (MAP_ZOOM < 25 || MAP_ZOOM > 500)
+    MAP_ZOOM := 100
 
 ; ---- accent color ----
 ACC_A := IniRead(INI, "options", "accent", "965D6E")
@@ -296,6 +301,12 @@ HandleCmd(line) {
         }
     } else if (c = "mapreload") {
         try MAPV.wv.Reload()
+    } else if (c = "mapzoomin") {
+        MapZoomStep(1)
+    } else if (c = "mapzoomout") {
+        MapZoomStep(-1)
+    } else if (c = "mapzoomreset") {
+        MapSetZoom(100)
     } else if (c = "mapext") {
         u := OrnUrl()
         try u := MAPV.wv.Source
@@ -377,7 +388,7 @@ PushState() {
             . ',"hkmsg":' Q(HKMSG) ',"hkmsgKey":' Q(HKMSG_KEY)
             . ',"opts":{"hide":' (optHide ? 1 : 0) ',"multi":' (optMulti ? 1 : 0) ',"overlay":' (optOverlay ? 1 : 0) '}'
             . ',"ver":' Q(YAMA_VERSION)
-            . ',"map":{"on":' (MAPV.on ? 1 : 0) ',"inside":' (optMapIn ? 1 : 0) ',"err":' Q(MAPV.err) ',"url":' Q(MAPV.url) '}'
+            . ',"map":{"on":' (MAPV.on ? 1 : 0) ',"inside":' (optMapIn ? 1 : 0) ',"err":' Q(MAPV.err) ',"url":' Q(MAPV.url) ',"zoom":' MAP_ZOOM '}'
             . ',"orn":{"url":' Q(OrnUrl()) ',"custom":' Q(ORN_CUSTOM) ',"base":' Q(ORN_URL) '}'
             . ',"accent":{"a":' Q(ACC_A) ',"b":' Q(ACC_B) '}'
             . ',"price":{"pay":' PRICE_PAY ',"bud":' PRICE_BUD ',"opay":' PRICE_OPAY '}'
@@ -1105,6 +1116,8 @@ ShowMap() {
             MAPV.ctl := WebView2.CreateControllerAsync(MAPV.gui.Hwnd, 0, dir).await2(20000)
             MAPV.wv := MAPV.ctl.CoreWebView2
             MAPV.nwr := MAPV.wv.NewWindowRequested(MapNewWindow)    ; links that open a new tab stay here
+            try MAPV.ctl.ZoomFactor := MAP_ZOOM / 100
+            try MAPV.zch := MAPV.ctl.ZoomFactorChanged(MapZoomChanged)   ; Ctrl+wheel inside the map
             MAPV.url := ""
         } else {
             MAPV.gui.Show("NoActivate")
@@ -1132,6 +1145,48 @@ HideMap() {
     global MAPV
     MAPV.on := false
     try MAPV.gui.Hide()
+    PushState()
+}
+
+; ---- map zoom ----
+MapZoomStep(dir) {
+    global MAP_ZOOMS, MAP_ZOOM
+    cur := MAP_ZOOM
+    if (dir > 0) {
+        for z in MAP_ZOOMS
+            if (z > cur + 0.5)
+                return MapSetZoom(z)
+        return MapSetZoom(MAP_ZOOMS[MAP_ZOOMS.Length])
+    }
+    i := MAP_ZOOMS.Length
+    while (i >= 1) {
+        if (MAP_ZOOMS[i] < cur - 0.5)
+            return MapSetZoom(MAP_ZOOMS[i])
+        i--
+    }
+    return MapSetZoom(MAP_ZOOMS[1])
+}
+
+MapSetZoom(z) {
+    global MAP_ZOOM, MAPV
+    MAP_ZOOM := Round(z)
+    try IniWrite(MAP_ZOOM, INI, "options", "mapzoom")
+    try MAPV.ctl.ZoomFactor := MAP_ZOOM / 100
+    PushState()
+}
+
+MapZoomChanged(sender, args) {
+    global MAP_ZOOM
+    z := MAP_ZOOM
+    try z := Round(sender.ZoomFactor * 100)
+    if (z = MAP_ZOOM)
+        return
+    MAP_ZOOM := z
+    SetTimer(MapZoomSave, -300)
+}
+
+MapZoomSave() {
+    try IniWrite(MAP_ZOOM, INI, "options", "mapzoom")
     PushState()
 }
 
