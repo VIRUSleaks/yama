@@ -231,13 +231,13 @@ html,body{margin:0;padding:0;width:900px;height:600px;overflow:hidden;background
 var BOTS = [
  {id:"weed", name:"Weed Collector", glyph:"✿", sub:"Treating the plants",
   desc:"You walk and press E. The bot plays the leaf minigame, drops every leaf in the basket and takes the job again from the F2 menu.",
-  stats:[["Runtime","rt"],["Leaves","leaves"],["Jobs done","jobs"],["Earned","earn","bud"],["Per hour","ph","jph"]],
+  stats:[["Runtime","rt"],["Leaves","leaves"],["Jobs done","jobs","runp"],["Earned","earn","bud"],["Per hour","ph","jph"]],
   slider:{label:"Speed", items:["1 Safe","2 Slow","3 Normal","4 Fast","5 Turbo","6 Insane","7 Ludicrous"], def:4}, toggle:{label:"Auto accept job", def:1},
   keys:[["Ctrl + Up","Start / pause"],["Ctrl + Down","Panic stop"],["Ctrl + Right / Left","Faster / slower"],["Ctrl + Shift + Left","Calibrate"],["Ctrl + Shift + Up","Show its HUD"],["Ctrl + Shift + Down","Quit the bot"]],
   res:[["1920x1080","Full HD"],["2560x1440","QHD"],["3440x1440","Ultrawide"]], any:false},
  {id:"orange", name:"Orange Collector", glyph:"●", sub:"Picking oranges",
-  desc:"You walk and press E. The bot drops every orange in the basket, and after 5 trees takes the job again from the F2 menu.",
-  stats:[["Runtime","rt"],["Oranges","leaves"],["Jobs done","jobs"],["Earned","earn"],["Per hour","ph","jph"]],
+  desc:"You walk and press E. The bot drops every orange in the basket, and after 5 trees (one paid job) takes the job again from the F2 menu.",
+  stats:[["Runtime","rt"],["Oranges","leaves"],["Jobs done","jobs","runt"],["Earned","earn"],["Per hour","ph","jph"]],
   slider:{label:"Speed", items:["1 Safe","2 Slow","3 Normal","4 Fast","5 Turbo","6 Insane","7 Ludicrous"], def:4}, toggle:{label:"Auto accept job", def:1},
   keys:[["Ctrl + Up","Start / pause"],["Ctrl + Down","Panic stop"],["Ctrl + Right / Left","Faster / slower"],["Ctrl + Shift + Left","Calibrate"],["Ctrl + Shift + Up","Show its HUD"],["Ctrl + Shift + Down","Quit the bot"]],
   res:[["1920x1080","Full HD"],["2560x1440","QHD"],["3440x1440","Ultrawide"]], any:false},
@@ -459,6 +459,7 @@ function drawStatsLocal(b){
     if (b.stats[i][2]) {
       var sk = b.stats[i][2], sv = "";
       if (sk == "bud") sv = fmtNum(jobsOf(s) * price().bud) + " marijuana bud";
+      if (sk == "runp" || sk == "runt") sv = (s.on && s.st && s.st.run ? (sk == "runp" ? "plant " : "tree ") + s.st.run.replace("/", " of ") + " now" : "5 per job");
       if (sk == "jph") sv = (s.on && s.rt >= 60 ? (jobsOf(s) * 3600 / s.rt).toFixed(1) : "0") + " jobs / hour";
       e = $("sv_" + b.id + "_" + sk);
       if (e && e.innerHTML != esc(sv)) e.innerHTML = esc(sv);
@@ -466,7 +467,7 @@ function drawStatsLocal(b){
   }
 }
 function jobsOf(s){ var n = parseInt(s.st ? s.st.jobs : 0, 10); return isNaN(n) ? 0 : n; }
-function price(){ var p = (S && S.price) ? S.price : {}; return {pay: p.pay || 665, bud: p.bud === undefined ? 5 : p.bud, opay: p.opay || 1425}; }
+function price(){ var p = (S && S.price) ? S.price : {}; return {pay: p.pay || 1293, bud: p.bud === undefined ? 5 : p.bud, opay: p.opay || 1425}; }
 function payOf(id){ return id == "weed" ? price().pay : (id == "orange" ? price().opay : 0); }
 
 var LOGGED = null, REM = true;
