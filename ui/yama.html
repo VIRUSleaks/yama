@@ -162,10 +162,13 @@ html,body{margin:0;padding:0;width:900px;height:600px;overflow:hidden;background
 #mapv{position:absolute;left:0;top:0;width:900px;height:600px;background:#121112;display:none;z-index:40}
 #mapv .bar{position:absolute;left:0;top:0;width:900px;height:44px;background:#0C0B0C}
 #mapv .bk{position:absolute;left:8px;top:6px;height:32px;line-height:32px;padding:0 14px;border-radius:8px;background:#965D6E;color:#fff;font-weight:600;cursor:pointer;font-size:12px}
-#mapv .tt{position:absolute;left:170px;right:150px;top:0;height:44px;line-height:44px;text-align:center;color:#fff;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden}
+#mapv .tt{position:absolute;left:170px;right:300px;top:0;height:44px;line-height:44px;text-align:center;color:#fff;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden}
 #mapv .tt span{color:#6E6E70;font-weight:400;font-size:11px}
 #mapv .ib{position:absolute;top:6px;width:36px;height:32px;line-height:32px;text-align:center;border-radius:8px;color:#C3C3C3;cursor:pointer;background:#1A1819}
-#mapv .ib:hover,#mapv .bk:hover{opacity:.9}
+#mapv .ib:hover,#mapv .bk:hover,#mapv .zb:hover{opacity:.9}
+#mapv .zg{position:absolute;right:150px;top:6px;width:132px;height:32px;border-radius:8px;background:#1A1819}
+#mapv .zb{position:absolute;top:0;width:34px;height:32px;line-height:30px;text-align:center;color:#C3C3C3;cursor:pointer;font-size:18px;font-weight:600}
+#mapv .zp{position:absolute;left:34px;top:0;width:64px;height:32px;line-height:32px;text-align:center;color:#fff;cursor:pointer;font-size:12px;font-weight:600;border-left:1px solid #262325;border-right:1px solid #262325}
 #mapv .ld{position:absolute;left:0;right:0;top:280px;text-align:center;color:#6E6E70;font-size:13px}
 .ol{margin-top:10px;padding-bottom:12px}
 .ol .rw{position:relative;height:40px;margin:2px 12px 0}
@@ -196,6 +199,11 @@ html,body{margin:0;padding:0;width:900px;height:600px;overflow:hidden;background
   <div class="bar">
     <div class="bk" data-act="mapclose"><i class="ic">&#xE72B;</i>&nbsp; Back to YAMA</div>
     <div class="tt">Ornament map&nbsp;&nbsp;<span id="map_host"></span></div>
+    <div class="zg">
+      <div class="zb" data-act="mapzoomout" title="Zoom out" style="left:0">&minus;</div>
+      <div class="zp" data-act="mapzoomreset" title="Reset to 100%" id="map_zoom">100%</div>
+      <div class="zb" data-act="mapzoomin" title="Zoom in" style="right:0">+</div>
+    </div>
     <div class="ib" data-act="mapback" title="Back" style="right:96px"><i class="ic" style="top:1px">&#xE72B;</i></div>
     <div class="ib" data-act="mapreload" title="Reload" style="right:54px"><i class="ic" style="top:1px">&#xE72C;</i></div>
     <div class="ib" data-act="mapext" title="Open in your browser" style="right:12px"><i class="ic" style="top:1px">&#xE8A7;</i></div>
@@ -704,6 +712,8 @@ function applyMap(){
   $("mapv").style.display = (m.on && LOGGED) ? "block" : "none";
   var h = m.url ? m.url.replace(/^https?:\/\//, "").replace(/\/.*$/, "") : "";
   $("map_host").innerHTML = esc(h);
+  var zt = (m.zoom || 100) + "%";
+  if ($("map_zoom").innerHTML != zt) $("map_zoom").innerHTML = zt;
   var mi = $("mapin"), lbl = ico(m.inside ? "&#xE73E;" : "&#xE711;") + "&nbsp; Open the map inside YAMA";
   if (mi.innerHTML != lbl) { mi.innerHTML = lbl; mi.style.color = m.inside ? "#C3C3C3" : "#7A7A7C"; }
   $("orn_how").innerHTML = m.inside ? "Opens the ornament map inside YAMA." : "Opens the ornament map in your browser.";
@@ -891,7 +901,7 @@ document.onclick = function(ev){
   else if (a == "rem") { REM = !REM; el.className = "rem" + (REM ? " on" : ""); el.innerHTML = ico(REM ? "&#xE73A;" : "&#xE739;") + "Remember me"; }
   else if (a == "open") send("open");
   else if (a == "ornsave") ornSave();
-  else if (a == "mapclose" || a == "mapback" || a == "mapreload" || a == "mapext") send(a);
+  else if (a == "mapclose" || a == "mapback" || a == "mapreload" || a == "mapext" || a == "mapzoomin" || a == "mapzoomout" || a == "mapzoomreset") send(a);
   else if (a == "ornreset") { $("orn_url").value = ""; ORN_FOCUS = false; send("orn|"); $("orn_er").innerHTML = "Back to the link from YAMA updates."; }
   else if (a == "copy") {
     send("copy");
