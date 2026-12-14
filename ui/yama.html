@@ -282,11 +282,11 @@ var BOTS = [
   keys:[["F1","Start"],["F2","Stop"],["F3","Change speed"],["F4","Wipe once now"],["Esc","Quit the bot"]],
   res:[["1920x1080","Full HD"]], any:false},
  {id:"fishing", name:"Auto Fishing", glyph:"≋", sub:"Del Perro Pier",
-  desc:"Presses E, clicks while the mouse icon is green, stops on red, and takes a short break with a small camera move every few minutes.",
-  stats:[["Runtime","rt"],["Fish caught","catches"],["Breaks","breaks"],["Status","state"]],
-  slider:null, toggle:null,
-  keys:[["F1","Start / stop"],["F3","Test mode"],["F4","Quit the bot"]],
-  res:[["1920x1080","Full HD"]], any:false},
+  desc:"Presses E, clicks fast while the mouse icon is green, stops on red, and takes a short break with a small camera move every few minutes. Works on any screen size.",
+  stats:[["Runtime","rt"],["Fish caught","catches"],["Breaks","breaks"],["Click speed","sl"]],
+  slider:{label:"Click speed", items:["1 · 200 ms","2 · 150 ms","3 · 120 ms","4 · 95 ms","5 · 75 ms","6 · 60 ms","7 · 48 ms","8 · 38 ms","9 · 30 ms","10 · 22 ms"], def:6}, toggle:null,
+  keys:[["F1","Start / stop"],["F3","Test mode"],["F4","Quit the bot"],["Up / Down","Faster / slower (alone)"]],
+  res:[], any:true, anyNote:"scales to your screen"},
  {id:"afk", name:"Anti-AFK", glyph:"", icon:true, sub:"Keeps you in the server",
   desc:"Turns the camera a little every few seconds so the server does not kick you for being AFK.",
   stats:[["Runtime","rt"],["Camera moves","moves"],["Interval","sl"],["Right-click","tg"]],
@@ -341,7 +341,7 @@ function botPage(b){
   for (i = 0; i < b.keys.length; i++)
     h += '<div class="kr"><span class="kb">' + b.keys[i][0] + '</span><span>' + b.keys[i][1] + '</span></div>';
   h += '</div><div class="card"><div class="hd">' + ico("&#xE7F4;") + 'Supported resolutions</div>';
-  if (b.any) h += '<div class="rr me"><span class="n">Any resolution</span><span class="d">no screen reading</span></div>';
+  if (b.any) h += '<div class="rr me"><span class="n">Any resolution</span><span class="d">' + (b.anyNote || "no screen reading") + '</span></div>';
   for (i = 0; i < b.res.length; i++)
     h += '<div class="rr" id="rr_' + b.id + '_' + b.res[i][0] + '"><span class="n">' + b.res[i][0].replace("x", " x ") + '</span><span class="d">' + b.res[i][1] + '</span></div>';
   h += '<div class="rmsg" id="rm_' + b.id + '"></div></div></div>';
