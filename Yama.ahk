@@ -5,7 +5,7 @@ SetWorkingDir A_ScriptDir
 CoordMode "Mouse", "Screen"
 
 ;==============================================================================
-;   Y A M A  2.4  -  one menu for all your bots
+;   Y A M A  2.5  -  one menu for all your bots
 ;
 ;   Default hotkeys (change them in Settings - they are saved in yama_settings.ini):
 ;   Insert             show / hide this menu
@@ -21,7 +21,7 @@ if !A_IsAdmin {
     ExitApp
 }
 
-YAMA_VERSION := "2.4"
+YAMA_VERSION := "2.5"
 
 ; ---- remote updates --------------------------------------------------------
 ; The folder online that holds version.ini and every YAMA file (GitHub "raw" link).
@@ -59,10 +59,10 @@ ACC_A := IniRead(INI, "options", "accent", "965D6E")
 ACC_B := IniRead(INI, "options", "accent2", "C98EA0")
 
 ; ---- earnings (Weed Collector, per finished job) ----
-PRICE_PAY := 665      ; Weed Collector, $ per job
+PRICE_PAY := 1293     ; Weed Collector, $ per job (5 plants)
 PRICE_BUD := 5        ; Weed Collector, marijuana bud per job
 PRICE_OPAY := 1425    ; Orange Collector, $ per job
-PRICE_DEF := Map("weed_pay", 665, "weed_bud", 5, "orange_pay", 1425)
+PRICE_DEF := Map("weed_pay", 1293, "weed_bud", 5, "orange_pay", 1425)
 LoadPrices()
 
 ; ---- first-run wizard, session summary, updates ----
@@ -388,8 +388,10 @@ MakeLogs(b, cur) {
     if (prev.Has("active") && cur.Has("active") && prev["active"] != cur["active"])
         LogPush(id, cur["active"] = "1" ? "Resumed" : "Paused")
     if (id = "weed" || id = "orange") {
+        if (Num(cur, "trees") > Num(prev, "trees"))
+            LogPush(id, (id = "weed" ? "Plant done  ·  " : "Tree done  ·  ") (cur.Has("run") ? cur["run"] : "") "  ·  " Num(cur, "leaves") (id = "weed" ? " leaves" : " oranges"))
         if (Num(cur, "jobs") > Num(prev, "jobs"))
-            LogPush(id, "Job finished  ·  " Num(cur, "jobs") " done, " Num(cur, "leaves") (id = "weed" ? " leaves" : " oranges"))
+            LogPush(id, "Job finished  ·  +$" FmtN(PayOf(id)) "  ·  " Num(cur, "jobs") (Num(cur, "jobs") = 1 ? " job" : " jobs") " done")
         s := cur.Has("state") ? cur["state"] : ""
         if (s != "" && s != "-" && (!prev.Has("state") || prev["state"] != s))
             LogPush(id, "Now: " s)
@@ -661,9 +663,9 @@ FmtT(sec) {
 BotInfo(id, st) {
     g(k) => st.Has(k) ? st[k] : 0
     if (id = "weed")
-        return "Leaves " FmtN(g("leaves")) "  ·  Jobs " FmtN(g("jobs")) "  ·  $" FmtN(Num(st, "jobs") * PRICE_PAY)
+        return "Plant " (st.Has("run") ? st["run"] : "-") "  ·  Jobs " FmtN(g("jobs")) "  ·  $" FmtN(Num(st, "jobs") * PRICE_PAY)
     if (id = "orange")
-        return "Oranges " FmtN(g("leaves")) "  ·  Jobs " FmtN(g("jobs")) "  ·  $" FmtN(Num(st, "jobs") * PRICE_OPAY)
+        return "Tree " (st.Has("run") ? st["run"] : "-") "  ·  Jobs " FmtN(g("jobs")) "  ·  $" FmtN(Num(st, "jobs") * PRICE_OPAY)
     if (id = "cleaner")
         return "Panes cleaned " FmtN(g("panes"))
     if (id = "fishing")
@@ -813,9 +815,9 @@ MakeSummary(b, rt) {
     jobs := Num(st, "jobs")
     earned := jobs * PayOf(b.id)
     if (b.id = "weed") {
-        items.Push(["Jobs done", FmtN(jobs)], ["Leaves", FmtN(Num(st, "leaves"))], ["Marijuana bud", FmtN(jobs * PRICE_BUD)])
+        items.Push(["Jobs done", FmtN(jobs)], ["Plants", FmtN(Num(st, "trees"))], ["Leaves", FmtN(Num(st, "leaves"))], ["Marijuana bud", FmtN(jobs * PRICE_BUD)])
     } else if (b.id = "orange") {
-        items.Push(["Jobs done", FmtN(jobs)], ["Oranges", FmtN(Num(st, "leaves"))])
+        items.Push(["Jobs done", FmtN(jobs)], ["Trees", FmtN(Num(st, "trees"))], ["Oranges", FmtN(Num(st, "leaves"))])
     } else if (b.id = "cleaner")
         items.Push(["Panes cleaned", FmtN(Num(st, "panes"))])
     else if (b.id = "fishing")
