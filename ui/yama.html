@@ -105,7 +105,24 @@ html,body{margin:0;padding:0;width:900px;height:600px;overflow:hidden;background
 #login .rem .ic{font-size:14px;margin-right:8px;color:#6E6E70}
 #login .rem.on .ic{color:#C98EA0}
 #login .go{margin-top:14px;height:40px;line-height:40px;text-align:center;border-radius:8px;background:#965D6E;color:#fff;font-weight:600;cursor:pointer}
-.usr{position:relative;height:34px;margin-top:10px;padding-left:42px}
+.usr{position:relative;height:34px;margin-top:10px;padding-left:42px;cursor:pointer;border-radius:8px}
+.usr .av img{width:32px;height:32px;border-radius:50%;display:block}
+.usr .pen{position:absolute;right:0;top:9px;color:#5E5E60;font-size:12px}
+.usr:hover .pen{color:#fff}
+#ov_pic .mb{left:170px;top:170px;width:560px;padding:24px}
+.pv{position:absolute;left:24px;top:26px;width:96px;height:96px;line-height:96px;border-radius:50%;overflow:hidden;background:#2A2327;color:#C98EA0;text-align:center;font-size:34px;font-weight:600}
+.pv img{width:96px;height:96px;display:block}
+.pf{margin-left:122px}
+.pf .cap{position:relative;font-size:11px;font-weight:600;letter-spacing:1px;color:#7A7A7C;height:18px}
+.pf .cap span{position:absolute;right:0;top:0;font-weight:400;letter-spacing:0}
+.pf .rw{position:relative;height:44px;margin-top:6px}
+.pf input{position:absolute;left:0;top:0;width:200px;height:42px;line-height:42px;border:1px solid #2A2527;border-radius:10px;background:#0F0E0F;color:#fff;font-family:"Segoe UI",sans-serif;font-size:12px;padding:0 12px;outline:none;-ms-user-select:text;user-select:text;cursor:text}
+.pf .b1,.pf .b2{position:absolute;top:0;height:44px;line-height:44px;width:74px;text-align:center;border-radius:10px;cursor:pointer;font-size:13px;font-weight:600}
+.pf .b1{left:214px;background:#262224;color:#6E6E70}
+.pf .b1.ok{color:#fff}
+.pf .b2{left:296px;width:80px;background:#121112;border:1px solid #2A2527;color:#fff;height:42px;line-height:42px}
+.pf .hp{font-size:11px;color:#6E6E70;line-height:16px;margin-top:10px}
+.pf .er{font-size:11px;color:#FF6B6B;margin-top:4px;line-height:15px}
 .usr .av{position:absolute;left:0;top:1px;width:32px;height:32px;line-height:32px;border-radius:50%;background:#2A2327;color:#C98EA0;text-align:center;font-size:13px;font-weight:600}
 .usr .n{color:#fff;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:17px;padding-top:0}
 .usr .i{color:#6E6E70;font-size:11px;line-height:15px}
@@ -155,7 +172,7 @@ html,body{margin:0;padding:0;width:900px;height:600px;overflow:hidden;background
   <div class="tagline">control center</div>
   <div id="navitems"></div>
   <div class="foot"><div id="ftrun" style="color:#6E6E70">No bot running</div><div class="r" id="ftscr">v2.0</div>
-    <div class="usr"><div class="av" id="uav">Y</div><div class="n" id="uname">-</div><div class="i" id="uid">ID -</div></div></div>
+    <div class="usr" data-act="picopen" title="Change your picture"><div class="av" id="uav">Y</div><div class="n" id="uname">-</div><div class="i" id="uid">ID -</div><i class="ic pen">&#xE70F;</i></div></div>
   <div class="updp" id="updp" data-act="updopen" style="position:absolute;left:12px;right:12px;bottom:126px"><div class="a"><i class="ic">&#xE896;</i>&nbsp; Update available</div><div class="b" id="updpv"></div></div>
 </div>
 <div id="main"></div>
@@ -183,6 +200,17 @@ html,body{margin:0;padding:0;width:900px;height:600px;overflow:hidden;background
   <div class="dots" id="wzd"></div>
   <div style="position:relative;height:36px"><div class="btn" id="wzb" data-act="wzback" style="position:absolute;left:0;top:0;width:180px;height:36px;line-height:36px">Back</div>
     <div class="btn hot" id="wzn" data-act="wznext" style="position:absolute;right:0;top:0;width:180px;height:36px;line-height:36px">Next</div></div>
+</div></div>
+<div class="ov" id="ov_pic"><div class="mb">
+  <div class="x" data-act="picclose" style="top:10px;right:10px"><i class="ic">&#xE8BB;</i></div>
+  <div class="pv" id="pic_pv">Y</div>
+  <div class="pf">
+    <div class="cap">PROFILE PICTURE<span id="pic_cnt">0/300</span></div>
+    <div class="rw"><input type="text" id="pic_url" maxlength="300" placeholder="https://i.imgur.com/your-picture.png" autocomplete="off">
+      <div class="b1" id="pic_save" data-act="picsave">Save</div><div class="b2" data-act="picremove">Remove</div></div>
+    <div class="er" id="pic_er"></div>
+    <div class="hp">Paste a direct https:// image link ending in .png, .jpg, .jpeg or .gif, for example from i.imgur.com or i.ibb.co. Discord links stop working after about a day.</div>
+  </div>
 </div></div>
 <div id="login">
   <div class="bx">
@@ -436,6 +464,7 @@ function price(){ return (S && S.price) ? S.price : {pay:665, bud:5}; }
 var LOGGED = null, REM = true;
 function showLogin(on){
   $("login").style.display = on ? "block" : "none";
+  if (on) picClose();
   if (on) { try { $("lg_name").focus(); } catch (e) {} }
 }
 function applyUser(){
@@ -445,8 +474,46 @@ function applyUser(){
   if (logged) {
     $("uname").innerHTML = esc(u.name);
     $("uid").innerHTML = "ID " + esc(u.id);
-    $("uav").innerHTML = esc(u.name.charAt(0).toUpperCase());
+    drawAvatar($("uav"), u.avatar || "", u.name, 32);
   }
+}
+var PIC_RE = /^https:\/\/[^\s"'<>|]+\.(png|jpe?g|gif)(\?[^\s"'<>|]*)?$/i;
+function drawAvatar(el, url, name, size){
+  var ch = esc(String(name || "Y").charAt(0).toUpperCase());
+  if (el.getAttribute("data-url") === url && el.getAttribute("data-ch") === ch) return;
+  el.setAttribute("data-url", url); el.setAttribute("data-ch", ch);
+  if (!url) { el.innerHTML = ch; return; }
+  el.innerHTML = "";
+  var im = document.createElement("img");
+  im.onerror = function(){ el.innerHTML = ch; };
+  im.style.width = size + "px"; im.style.height = size + "px";
+  im.src = url;
+  el.appendChild(im);
+}
+var PIC_OPEN = false;
+function picOpen(){
+  if (!S || !S.user) return;
+  PIC_OPEN = true;
+  $("pic_url").value = S.user.avatar || "";
+  $("pic_er").innerHTML = "";
+  picCheck();
+  $("ov_pic").style.display = "block";
+}
+function picClose(){ PIC_OPEN = false; $("ov_pic").style.display = "none"; }
+function picCheck(){
+  var v = $("pic_url").value.replace(/^\s+|\s+$/g, ""), ok = PIC_RE.test(v);
+  $("pic_cnt").innerHTML = v.length + "/300";
+  $("pic_save").className = "b1" + (ok && v != (S.user.avatar || "") ? " ok" : "");
+  $("pic_pv").setAttribute("data-url", "-");
+  drawAvatar($("pic_pv"), ok ? v : (v ? "" : (S.user.avatar || "")), S.user.name, 96);
+  return ok;
+}
+function picSave(){
+  var v = $("pic_url").value.replace(/^\s+|\s+$/g, "");
+  if (!PIC_RE.test(v)) { $("pic_er").innerHTML = v ? "That isn't a direct image link." : "Paste a link first."; return; }
+  send("avatar|" + v);
+  S.user.avatar = v; drawAvatar($("uav"), v, S.user.name, 32);
+  picClose();
 }
 function clean(v){ return String(v).replace(/[|\r\n]/g, " ").replace(/^\s+|\s+$/g, ""); }
 function doLogin(){
@@ -470,7 +537,7 @@ function theme(a, b){
     + ".kb.cap{background:" + A + "}.opt.on .ic{color:" + Bc + "}.big .pin{color:" + A + "}#login .fd.f{border-color:" + A + "}#login .fd .ic{color:" + A + "}"
     + "#login .rem.on .ic{color:" + Bc + "}#login .go{background:" + A + "}.usr .av{background:" + D + ";color:" + Bc + "}"
     + ".mb .bf{background:" + A + "}.icb{background:" + D + ";color:" + Bc + "}.updp{border-color:" + A + ";background:" + D + "}.updp .b{color:" + Bc + "}"
-    + ".ch .bar.on{background:" + A + "}.dt.on{background:" + A + "}#updic{color:" + Bc + "}";
+    + ".pv{background:" + D + ";color:" + Bc + "}.ch .bar.on{background:" + A + "}.dt.on{background:" + A + "}#updic{color:" + Bc + "}";
   var old = $("themecss"); if (old) old.parentNode.removeChild(old);
   var st = document.createElement("style"); st.id = "themecss"; st.type = "text/css";
   if (st.styleSheet) st.styleSheet.cssText = css; else st.appendChild(document.createTextNode(css));
@@ -655,11 +722,18 @@ function apply(){
   }
 }
 
+function noCaret(){
+  var a = document.getElementsByTagName("*");
+  for (var i = 0; i < a.length; i++) {
+    var tg = a[i].tagName.toUpperCase();
+    if (tg != "INPUT" && tg != "TEXTAREA" && a[i].getAttribute("unselectable") != "on") a[i].setAttribute("unselectable", "on");
+  }
+}
 function poll(){
   var e = $("in"), v = e.value;
   if (v) {
     e.value = "";
-    try { S = JSON.parse(v); apply(); } catch (err) {}
+    try { S = JSON.parse(v); apply(); noCaret(); } catch (err) {}
   }
   var l = $("inlog"), lv = l.value;
   if (lv) {
@@ -694,6 +768,7 @@ document.onmousedown = function(ev){
   if (ev.button == 2) return false;
   var t = ev.target || ev.srcElement;
   if (isInput(t)) return true;
+  try { var ae = document.activeElement; if (ae && isInput(ae)) ae.blur(); } catch (e) {}
   var tr = trackEl(t);
   if (tr) { DRAG = B[tr.getAttribute("data-id")]; sliderAt(DRAG, ev.clientX); return false; }
   if (!actEl(t)) send("drag");
@@ -727,6 +802,10 @@ document.onclick = function(ev){
   else if (a == "folder") send("folder");
   else if (a == "exit") send("exit");
   else if (a == "login") doLogin();
+  else if (a == "picopen") picOpen();
+  else if (a == "picclose") picClose();
+  else if (a == "picsave") picSave();
+  else if (a == "picremove") { send("avatar|"); S.user.avatar = ""; drawAvatar($("uav"), "", S.user.name, 32); picClose(); }
   else if (a == "accent") { theme(el.getAttribute("data-a"), el.getAttribute("data-b")); send("accent|" + el.getAttribute("data-a") + "|" + el.getAttribute("data-b")); }
   else if (a == "check") send("check");
   else if (a == "updopen") { UPD_OPEN = true; applyUpd(); }
@@ -755,9 +834,11 @@ document.onkeydown = function(ev){
   if (isInput(t) && k == 13) {
     if (t.id == "lg_name") { try { $("lg_id").focus(); } catch (e) {} }
     else if (t.id == "lg_id") doLogin();
+    else if (t.id == "pic_url") picSave();
     else { savePrice(); try { t.blur(); } catch (e) {} }
     return false;
   }
+  if (k == 118) { if (ev.preventDefault) ev.preventDefault(); ev.returnValue = false; return false; }
   if (k == 116 || (k == 8 && !isInput(t)) || (ev.ctrlKey && (k == 82 || k == 80 || k == 70 || k == 78 || k == 79 || k == 76))) {
     if (ev.preventDefault) ev.preventDefault();
     ev.returnValue = false;
@@ -767,12 +848,16 @@ document.onkeydown = function(ev){
 document.onmousewheel = function(ev){ ev = ev || window.event; if (ev.ctrlKey) return false; };
 
 build();
+noCaret();
 (function(){
   var a = $("lg_name"), b = $("lg_id");
   a.onfocus = function(){ $("fd1").className = "fd f"; };  a.onblur = function(){ $("fd1").className = "fd"; };
   b.onfocus = function(){ $("fd2").className = "fd f"; };  b.onblur = function(){ $("fd2").className = "fd"; };
   a.onkeyup = function(){ if (a.value) $("lg_e1").innerHTML = ""; };
   b.onkeyup = function(){ var v = b.value.replace(/[^0-9]/g, ""); if (v != b.value) b.value = v; if (v) $("lg_e2").innerHTML = ""; };
+  var pu = $("pic_url");
+  pu.onkeyup = function(){ $("pic_er").innerHTML = ""; picCheck(); };
+  pu.onpaste = function(){ setTimeout(function(){ picCheck(); }, 30); };
   var ps = [$("pr_pay"), $("pr_bud")];
   for (var i = 0; i < ps.length; i++) {
     ps[i].onfocus = function(){ PR_FOCUS = true; };
