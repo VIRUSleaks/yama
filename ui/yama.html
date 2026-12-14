@@ -825,7 +825,7 @@ document.onclick = function(ev){
   }
 };
 
-document.oncontextmenu = function(){ return false; };
+document.oncontextmenu = function(ev){ ev = ev || window.event; return isInput(ev.target || ev.srcElement); };   /* right-click Paste works in text boxes */
 document.onselectstart = function(ev){ ev = ev || window.event; return isInput(ev.target || ev.srcElement); };
 document.ondragstart = function(){ return false; };
 document.onkeydown = function(ev){
