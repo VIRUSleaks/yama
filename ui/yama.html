@@ -159,6 +159,14 @@ html,body{margin:0;padding:0;width:900px;height:600px;overflow:hidden;background
 .pr{padding:2px 12px 0;font-size:12px;white-space:nowrap}
 .pr input{width:70px;height:26px;line-height:26px;border:1px solid #2A2527;border-radius:6px;background:#0F0E0F;color:#fff;font-family:"Segoe UI",sans-serif;font-size:12px;padding:0 8px;margin:0 14px 0 6px;outline:none;-ms-user-select:text;user-select:text;cursor:text}
 .lnk{cursor:pointer;color:#7A7A7C;font-size:11px}
+.ol{margin-top:10px;padding-bottom:12px}
+.ol .rw{position:relative;height:40px;margin:2px 12px 0}
+.ol input{position:absolute;left:0;top:0;width:440px;height:38px;line-height:38px;border:1px solid #2A2527;border-radius:8px;background:#0F0E0F;color:#fff;font-family:"Segoe UI",sans-serif;font-size:12px;padding:0 12px;outline:none;-ms-user-select:text;user-select:text;cursor:text}
+.ol .b1,.ol .b2{position:absolute;top:0;height:40px;line-height:40px;width:80px;text-align:center;border-radius:8px;cursor:pointer;font-size:12px;font-weight:600}
+.ol .b1{left:478px;background:#262224;color:#6E6E70}
+.ol .b1.ok{color:#fff}
+.ol .b2{left:560px;background:#121112;border:1px solid #2A2527;color:#C3C3C3;height:38px;line-height:38px}
+.ol .er{font-size:11px;line-height:15px;margin:6px 12px 0;color:#7A7A7C}
 .lnk:hover{color:#fff}
 .path{padding:0 12px;font-size:11px;color:#A9A9AB;word-wrap:break-word;line-height:15px}
 </style>
@@ -319,7 +327,11 @@ function ornamentPage(){
     + '<div class="card big"><div class="pin ic">&#xE707;</div><div class="a">Find the ornaments on the map</div>'
     + '<div class="b">Opens the ornament map in your browser.</div>'
     + '<div class="btn hot bt" data-act="open">' + ico("&#xE8A7;") + '&nbsp; Open map</div>'
-    + '<div class="btn bt2" id="copybtn" data-act="copy">' + ico("&#xE8C8;") + '&nbsp; Copy link</div></div></div>';
+    + '<div class="btn bt2" id="copybtn" data-act="copy">' + ico("&#xE8C8;") + '&nbsp; Copy link</div></div>'
+    + '<div class="card ol"><div class="hd">' + ico("&#xE71B;") + 'Map link<span class="note" id="orn_src"></span></div>'
+    + '<div class="rw"><input type="text" id="orn_url" maxlength="500" placeholder="Paste a new map link (https://...)" autocomplete="off">'
+    + '<div class="b1" id="orn_save" data-act="ornsave">Save</div><div class="b2" data-act="ornreset">Reset</div></div>'
+    + '<div class="er" id="orn_er"></div></div></div>';
 }
 
 var ACCENTS = [["965D6E","C98EA0","Rose"],["B5474B","E58C8F","Red"],["C77A2E","EDB37A","Orange"],["3F8F6B","86CFAE","Green"],["3E74B8","8FB6E8","Blue"],["7B5CC4","B6A0EC","Purple"]];
@@ -653,6 +665,26 @@ function savePrice(){
   send("price|" + a + "|" + b + "|" + o);
 }
 
+/* ---- Ornament Finder: your own map link ---- */
+var ORN_FOCUS = false, ORN_RE = /^https?:\/\/[^\s"'<>|]+$/i;
+function ornCheck(){
+  var v = $("orn_url").value.replace(/^\s+|\s+$/g, ""), cur = S && S.orn ? S.orn.url : "";
+  $("orn_save").className = "b1" + (ORN_RE.test(v) && v != cur ? " ok" : "");
+}
+function ornSave(){
+  var v = $("orn_url").value.replace(/^\s+|\s+$/g, "");
+  if (!ORN_RE.test(v)) { $("orn_er").innerHTML = '<span style="color:#FF6B6B">' + (v ? "That isn't a web link. It must start with https://" : "Paste a link first.") + '</span>'; return; }
+  send("orn|" + v);
+  ORN_FOCUS = false;
+  try { $("orn_url").blur(); } catch (e) {}
+  $("orn_er").innerHTML = '<span style="color:#5BE38A">Saved. Open map now uses your link.</span>';
+}
+function applyOrn(){
+  if (!S.orn) return;
+  $("orn_src").innerHTML = S.orn.custom ? "your own link" : "from YAMA updates";
+  if (!ORN_FOCUS && $("orn_url").value != S.orn.url) { $("orn_url").value = S.orn.url; ornCheck(); }
+}
+
 function apply(){
   var i, b, s, running = 0, paused = 0;
   applyUser();
@@ -709,7 +741,7 @@ function apply(){
   else { t.style.color = "#5BE38A"; t.innerHTML = '<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#5BE38A;margin-right:6px"></span>' + (running + paused) + (running + paused == 1 ? " bot running" : " bots running"); }
   if (S.screen) { $("ftscr").innerHTML = S.screen.replace("x", " x ") + " · v" + esc(S.ver || ""); $("inf_scr").innerHTML = S.screen.replace("x", " x "); }
   $("inf_ver").innerHTML = "v" + esc(S.ver || "");
-  applyWiz(); applyUpd(); applySum(); applyPrice();
+  applyWiz(); applyUpd(); applySum(); applyPrice(); applyOrn();
   if (S.dir) $("inf_dir").innerHTML = esc(S.dir);
   if (S.hk) {
     var ks = ["menu","stop","quit"];
@@ -828,6 +860,8 @@ document.onclick = function(ev){
   else if (a == "logout") { $("lg_name").value = ""; $("lg_id").value = ""; send("logout"); }
   else if (a == "rem") { REM = !REM; el.className = "rem" + (REM ? " on" : ""); el.innerHTML = ico(REM ? "&#xE73A;" : "&#xE739;") + "Remember me"; }
   else if (a == "open") send("open");
+  else if (a == "ornsave") ornSave();
+  else if (a == "ornreset") { $("orn_url").value = ""; ORN_FOCUS = false; send("orn|"); $("orn_er").innerHTML = "Back to the link from YAMA updates."; }
   else if (a == "copy") {
     send("copy");
     var c = $("copybtn"); c.innerHTML = ico("&#xE73E;") + "&nbsp; Copied";
@@ -845,6 +879,7 @@ document.onkeydown = function(ev){
     if (t.id == "lg_name") { try { $("lg_id").focus(); } catch (e) {} }
     else if (t.id == "lg_id") doLogin();
     else if (t.id == "pic_url") picSave();
+    else if (t.id == "orn_url") ornSave();
     else { savePrice(); try { t.blur(); } catch (e) {} }
     return false;
   }
@@ -865,6 +900,11 @@ noCaret();
   b.onfocus = function(){ $("fd2").className = "fd f"; };  b.onblur = function(){ $("fd2").className = "fd"; };
   a.onkeyup = function(){ if (a.value) $("lg_e1").innerHTML = ""; };
   b.onkeyup = function(){ var v = b.value.replace(/[^0-9]/g, ""); if (v != b.value) b.value = v; if (v) $("lg_e2").innerHTML = ""; };
+  var ou = $("orn_url");
+  ou.onfocus = function(){ ORN_FOCUS = true; };
+  ou.onblur = function(){ ORN_FOCUS = false; };
+  ou.onkeyup = function(){ ornCheck(); };
+  ou.onpaste = function(){ setTimeout(function(){ ornCheck(); }, 30); };
   var pu = $("pic_url");
   pu.onkeyup = function(){ $("pic_er").innerHTML = ""; picCheck(); };
   pu.onpaste = function(){ setTimeout(function(){ picCheck(); }, 30); };
