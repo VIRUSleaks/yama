@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<!-- saved from url=(0014)about:internet -->
+<html>
+<head>
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta charset="utf-8">
+<title>YAMA</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;width:900px;height:600px;overflow:hidden;background:#121112;font-family:"Segoe UI",Arial,sans-serif;font-size:13px;color:#C3C3C3;-ms-user-select:none;user-select:none;cursor:default}
+.ic{font-family:"Segoe MDL2 Assets","Segoe Fluent Icons";font-style:normal;font-size:13px;position:relative;top:2px}
+.sym{font-family:"Segoe UI Symbol","Segoe UI",sans-serif}
+#nav{position:absolute;left:0;top:0;width:190px;height:600px;background:#0C0B0C;padding:22px 12px}
+#main{position:absolute;left:190px;top:0;width:710px;height:600px;padding:18px 20px}
+.logo{text-align:center;color:#fff;font-size:26px;letter-spacing:8px;font-family:"Segoe UI Light","Segoe UI",sans-serif;font-weight:300;padding-left:8px}
+.tagline{text-align:center;font-size:11px;color:#6E6E70;margin:2px 0 20px}
+.it{position:relative;height:36px;line-height:36px;padding:0 10px;border-radius:8px;color:#A9A9AB;cursor:pointer;margin-bottom:4px;white-space:nowrap;overflow:hidden}
+.it:hover{background:#1A1819}
+.it.on{background:#2A2327;color:#fff}
+.it .g{display:inline-block;width:20px;text-align:center;margin-right:9px}
+.it .dot{position:absolute;right:12px;top:15px;width:7px;height:7px;border-radius:50%;background:#5BE38A;display:none}
+.it .dot.p{background:#FFB74D}
+.sep{height:1px;background:#1F1D1E;margin:10px 4px}
+.foot{position:absolute;left:12px;right:12px;bottom:16px;padding:10px 12px;border-radius:8px;background:#151314;font-size:11px}
+.foot .r{color:#6E6E70;margin-top:4px}
+.page{display:none;height:564px;overflow:hidden}
+.page.on{display:block}
+.head{height:44px;position:relative}
+.title{color:#fff;font-size:19px;font-weight:600;line-height:24px}
+.sub{font-size:11px;color:#7A7A7C}
+.badge{position:absolute;right:42px;top:8px;border-radius:20px;padding:3px 12px;font-size:11px;background:#2A1C1E;color:#FF6B6B}
+.badge.run{background:#1E2A22;color:#5BE38A}
+.badge.pau{background:#2C2618;color:#FFB74D}
+.x{position:absolute;right:0;top:4px;width:30px;height:30px;line-height:30px;text-align:center;border-radius:8px;color:#7A7A7C;cursor:pointer}
+.x:hover{background:#1A1819;color:#fff}
+.stats{display:flex;margin-top:12px}
+.st{flex:1 1 0%;background:#1A1819;border-radius:10px;padding:9px 12px;margin-right:8px;min-width:0;overflow:hidden}
+.st.last{margin-right:0}
+.st .l{font-size:11px;color:#7A7A7C}
+.st .v{color:#fff;font-size:17px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st .v.g{color:#5BE38A}
+.st .u{font-size:11px;color:#6E6E70;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card{background:#1A1819;border-radius:10px}
+.row{display:flex;margin-top:10px}
+.slc{flex:1 1 0%;height:42px;display:flex;align-items:center;padding:0 12px 0 14px}
+.sll{width:58px;font-size:12px;color:#A9A9AB}
+.track{position:relative;flex:1 1 0%;height:16px;cursor:pointer;margin:0 14px 0 6px}
+.rail{position:absolute;left:0;right:0;top:6px;height:4px;border-radius:2px;background:#2B2728}
+.fill{position:absolute;left:0;top:6px;height:4px;border-radius:2px;background:#965D6E}
+.knob{position:absolute;top:1px;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:#965D6E;border:2px solid #C98EA0}
+.val{width:96px;height:26px;line-height:26px;text-align:center;border-radius:6px;background:#0F0E0F;color:#fff;font-size:12px;white-space:nowrap}
+.tg{height:42px;line-height:42px;padding:0 16px;margin-left:8px;border-radius:10px;background:#1A1819;color:#6E6E70;cursor:pointer;white-space:nowrap}
+.tg.on{color:#C98EA0}
+.btn{flex:1 1 0%;height:40px;line-height:40px;text-align:center;border-radius:8px;cursor:pointer;background:#1A1819;color:#6E6E70}
+.btn.hot{background:#965D6E;color:#fff;font-weight:600}
+.btn.l{margin-right:8px}
+.btn:hover{opacity:.92}
+.mt{margin-top:10px}
+.hd{height:36px;line-height:36px;padding:0 12px;color:#fff;font-weight:600;position:relative;white-space:nowrap}
+.hd .ic{color:#965D6E;margin-right:8px}
+.hd .note{position:absolute;right:12px;top:0;font-size:11px;font-weight:400;color:#6E6E70}
+.chip{position:absolute;right:10px;top:7px;height:22px;line-height:20px;font-size:11px;font-weight:400;border:1px solid #965D6E;color:#C98EA0;border-radius:6px;padding:0 8px;cursor:pointer}
+.chip.off{border-color:#3A3537;color:#6E6E70}
+.lines{position:relative;margin:0 8px;border-radius:8px;background:#121112;padding:6px 10px;font-family:Consolas,"Courier New",monospace;font-size:11px;line-height:18px;color:#A9A9AB;overflow:hidden}
+.lines .t{color:#6E6E70}
+.empty{position:absolute;left:0;right:0;top:50%;margin-top:-30px;text-align:center;font-family:"Segoe UI",sans-serif}
+.empty .a{font-size:14px;color:#8A8A8C}
+.empty .b{font-size:11px;color:#5E5E60;margin:6px 60px 0;line-height:16px}
+.two{display:flex;margin-top:10px}
+.two .card{flex:1 1 0%;min-width:0;padding-bottom:8px}
+.two .card.l{margin-right:8px}
+.kr{display:flex;justify-content:space-between;align-items:center;padding:0 12px;height:23px;font-size:12px;white-space:nowrap}
+.kb{background:#262224;color:#E6E6E6;border-radius:5px;padding:1px 8px;font-size:11px;font-weight:600;white-space:nowrap}
+.kb.click{cursor:pointer;min-width:120px;text-align:center}
+.kb.click:hover{background:#332C30}
+.kb.cap{background:#965D6E;color:#fff}
+.rr{display:flex;justify-content:space-between;padding:0 12px;height:23px;line-height:23px;font-size:12px}
+.rr .n{color:#fff}
+.rr .d{color:#7A7A7C}
+.rr.me .d{color:#5BE38A}
+.rmsg{padding:4px 12px 0;font-size:11px;line-height:15px}
+.opt{height:38px;line-height:38px;padding:0 14px;border-radius:10px;background:#1A1819;cursor:pointer;margin-top:6px;color:#6E6E70;white-space:nowrap}
+.opt .ic{margin-right:10px}
+.opt.on{color:#fff}
+.opt.on .ic{color:#C98EA0}
+.big{height:290px;margin-top:12px;text-align:center;padding-top:50px}
+.big .pin{font-size:34px;color:#965D6E}
+.big .a{color:#fff;font-size:17px;font-weight:600;margin-top:14px}
+.big .b{color:#7A7A7C;font-size:12px;margin-top:4px}
+.big .bt{width:280px;margin:22px auto 0}
+.big .bt2{width:280px;margin:8px auto 0;height:34px;line-height:34px;font-size:12px;background:#121112}
+.info{padding:0 12px;font-size:12px;line-height:22px}
+.info .k{color:#7A7A7C;display:inline-block;width:90px}
+.info .v{color:#fff}
+#login{position:absolute;left:0;top:0;width:900px;height:600px;background:#121112;display:none}
+#login .bx{position:absolute;left:290px;top:110px;width:320px;background:#1A1819;border-radius:14px;padding:28px 26px}
+#login label{display:block;font-size:11px;color:#7A7A7C;margin:14px 0 6px}
+#login .fd{position:relative;background:#0F0E0F;border:1px solid #2A2527;border-radius:8px;height:38px}
+#login .fd.f{border-color:#965D6E}
+#login .fd .ic{position:absolute;left:11px;top:11px;color:#965D6E;font-size:14px}
+#login input{position:absolute;left:34px;top:0;width:250px;height:36px;line-height:36px;background:transparent;border:0;outline:none;color:#fff;font-family:"Segoe UI",sans-serif;font-size:13px;padding:0;-ms-user-select:text;user-select:text;cursor:text}
+#login input::-ms-clear{display:none}
+#login .er{font-size:11px;color:#FF6B6B;margin-top:4px;height:14px}
+#login .rem{margin-top:6px;font-size:12px;color:#A9A9AB;cursor:pointer;display:inline-block}
+#login .rem .ic{font-size:14px;margin-right:8px;color:#6E6E70}
+#login .rem.on .ic{color:#C98EA0}
+#login .go{margin-top:14px;height:40px;line-height:40px;text-align:center;border-radius:8px;background:#965D6E;color:#fff;font-weight:600;cursor:pointer}
+.usr{position:relative;height:34px;margin-top:10px;padding-left:42px}
+.usr .av{position:absolute;left:0;top:1px;width:32px;height:32px;line-height:32px;border-radius:50%;background:#2A2327;color:#C98EA0;text-align:center;font-size:13px;font-weight:600}
+.usr .n{color:#fff;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:17px;padding-top:0}
+.usr .i{color:#6E6E70;font-size:11px;line-height:15px}
+.ov{position:absolute;left:0;top:0;width:900px;height:600px;background:rgba(8,7,8,.74);display:none;z-index:30}
+.mb{position:absolute;left:240px;top:110px;width:420px;background:#1A1819;border-radius:14px;padding:22px 24px;color:#C3C3C3}
+.mb .tt{color:#fff;font-size:16px;font-weight:600}
+.mb .ln{line-height:22px;color:#A9A9AB}
+.mb .bx2{position:relative;height:6px;background:#2B2728;border-radius:3px;margin-top:14px;overflow:hidden}
+.mb .bf{position:absolute;left:0;top:0;height:6px;width:0;border-radius:3px;background:#965D6E}
+.mb .bts{margin-top:14px;height:34px;position:relative}
+.mb .bts .btn{position:absolute;top:0;height:34px;line-height:34px;width:130px;font-size:12px}
+.mb .ms{position:absolute;left:0;top:9px;font-size:11px;color:#7A7A7C;width:150px}
+.icb{width:44px;height:44px;line-height:44px;text-align:center;border-radius:12px;background:#2A2327;color:#C98EA0;font-size:20px}
+.updp{display:none;margin-top:10px;padding:7px 10px;border-radius:8px;border:1px solid #965D6E;background:#2A2327;cursor:pointer}
+.updp .a{color:#fff;font-size:12px;font-weight:600}
+.updp .b{color:#C98EA0;font-size:11px}
+.sg{display:flex}
+.sg .c{flex:1 1 0%;background:#121112;border-radius:8px;padding:8px 10px;margin-right:6px;min-width:0}
+.sg .c.last{margin-right:0}
+.sg .l{font-size:11px;color:#7A7A7C}
+.sg .v{font-size:15px;color:#fff;font-weight:600;white-space:nowrap}
+.ch{position:relative;height:64px;margin-top:12px}
+.ch .bar{position:absolute;bottom:16px;width:34px;border-radius:3px;background:#2B2728}
+.ch .bar.on{background:#965D6E}
+.ch .d{position:absolute;bottom:0;width:34px;text-align:center;font-size:10px;color:#6E6E70}
+.wz{text-align:center}
+.wz .icb{margin:0 auto;width:50px;height:50px;line-height:50px;font-size:22px}
+.dots{margin:14px 0 16px}
+.dt{display:inline-block;width:7px;height:7px;border-radius:4px;background:#2B2728;margin:0 3px}
+.dt.on{width:20px;background:#965D6E}
+.sws{padding:4px 12px 0}
+.sw{display:inline-block;width:26px;height:26px;border-radius:50%;margin-right:10px;cursor:pointer;border:2px solid #1A1819}
+.sw.on{border-color:#fff}
+.pr{padding:2px 12px 0;font-size:12px;white-space:nowrap}
+.pr input{width:70px;height:26px;line-height:26px;border:1px solid #2A2527;border-radius:6px;background:#0F0E0F;color:#fff;font-family:"Segoe UI",sans-serif;font-size:12px;padding:0 8px;margin:0 14px 0 6px;outline:none;-ms-user-select:text;user-select:text;cursor:text}
+.lnk{cursor:pointer;color:#7A7A7C;font-size:11px}
+.lnk:hover{color:#fff}
+.path{padding:0 12px;font-size:11px;color:#A9A9AB;word-wrap:break-word;line-height:15px}
+</style>
+</head>
+<body>
+<textarea id="cmd" style="display:none"></textarea>
+<textarea id="in" style="display:none"></textarea>
+<textarea id="inlog" style="display:none"></textarea>
+<div id="nav">
+  <div class="logo">YAMA</div>
+  <div class="tagline">control center</div>
+  <div id="navitems"></div>
+  <div class="foot"><div id="ftrun" style="color:#6E6E70">No bot running</div><div class="r" id="ftscr">v2.0</div>
+    <div class="usr"><div class="av" id="uav">Y</div><div class="n" id="uname">-</div><div class="i" id="uid">ID -</div></div></div>
+  <div class="updp" id="updp" data-act="updopen" style="position:absolute;left:12px;right:12px;bottom:126px"><div class="a"><i class="ic">&#xE896;</i>&nbsp; Update available</div><div class="b" id="updpv"></div></div>
+</div>
+<div id="main"></div>
+<div class="ov" id="ov_upd"><div class="mb">
+  <div class="tt"><i class="ic" style="color:#C98EA0" id="updic">&#xE896;</i>&nbsp; <span id="updt">Update</span></div>
+  <div class="ln" id="updn" style="margin-top:10px"></div>
+  <div class="bx2"><div class="bf" id="updb"></div></div>
+  <div id="updm" style="margin-top:8px;font-size:11px;color:#7A7A7C;height:15px">Your login and settings are kept.</div>
+  <div class="bts" style="margin-top:12px">
+    <div class="btn" data-act="updlater" style="right:138px">Later</div><div class="btn hot" id="updgo" data-act="update" style="right:0">Update now</div></div>
+</div></div>
+<div class="ov" id="ov_sum"><div class="mb" style="top:90px">
+  <div style="position:relative;height:44px;padding-left:56px"><div class="icb" style="position:absolute;left:0;top:0"><i class="ic" style="font-size:20px;top:0">&#xE8EF;</i></div>
+    <div class="tt" id="sumt">Session finished</div><div style="font-size:11px;color:#7A7A7C" id="sumn"></div>
+    <div style="position:absolute;right:0;top:4px;text-align:right"><div style="color:#fff;font-size:15px;font-weight:600" id="sumtm"></div><div style="font-size:11px;color:#7A7A7C">runtime</div></div></div>
+  <div class="sg" id="sumg" style="margin-top:14px"></div>
+  <div id="sume" style="margin-top:12px;color:#5BE38A;font-size:22px;font-weight:600"></div>
+  <div class="ch" id="sumc"></div>
+  <div class="bts"><span class="ms">Saved in yama_history.csv</span><div class="btn hot" data-act="sumok" style="right:0">Done</div></div>
+</div></div>
+<div class="ov" id="ov_wiz"><div class="mb wz" style="top:120px">
+  <div class="icb"><i class="ic" id="wzi" style="top:0;font-size:22px">&#xE734;</i></div>
+  <div class="tt" id="wzt" style="margin-top:14px"></div>
+  <div class="ln" id="wzs" style="margin-top:6px;height:66px"></div>
+  <div class="dots" id="wzd"></div>
+  <div style="position:relative;height:36px"><div class="btn" id="wzb" data-act="wzback" style="position:absolute;left:0;top:0;width:180px;height:36px;line-height:36px">Back</div>
+    <div class="btn hot" id="wzn" data-act="wznext" style="position:absolute;right:0;top:0;width:180px;height:36px;line-height:36px">Next</div></div>
+</div></div>
+<div id="login">
+  <div class="bx">
+    <div class="logo">YAMA</div>
+    <div class="tagline" style="margin-bottom:6px">control center</div>
+    <label>Username</label>
+    <div class="fd" id="fd1"><i class="ic">&#xE77B;</i><input type="text" id="lg_name" maxlength="32" placeholder="Your Discord name" autocomplete="off"></div>
+    <div class="er" id="lg_e1"></div>
+    <label style="margin-top:2px">ID</label>
+    <div class="fd" id="fd2"><i class="ic">&#xE8EC;</i><input type="text" id="lg_id" maxlength="8" placeholder="Your ID in the FiveM server" autocomplete="off"></div>
+    <div class="er" id="lg_e2"></div>
+    <div class="rem on" id="lg_rem" data-act="rem"><i class="ic">&#xE73A;</i>Remember me</div>
+    <div class="go" data-act="login">Enter</div>
+  </div>
+</div>
+
+<script>
+var BOTS = [
+ {id:"weed", name:"Weed Collector", glyph:"✿", sub:"Treating the plants",
+  desc:"You walk and press E. The bot plays the leaf minigame, drops every leaf in the basket and takes the job again from the F2 menu.",
+  stats:[["Runtime","rt"],["Leaves","leaves"],["Jobs done","jobs"],["Earned","earn","bud"],["Per hour","ph","jph"]],
+  slider:{label:"Speed", items:["1 Safe","2 Slow","3 Normal","4 Fast","5 Turbo","6 Insane","7 Ludicrous"], def:4}, toggle:null,
+  keys:[["Ctrl + Up","Start / pause"],["Ctrl + Down","Panic stop"],["Ctrl + Right / Left","Faster / slower"],["Ctrl + Shift + Left","Calibrate"],["Ctrl + Shift + Up","Show its HUD"],["Ctrl + Shift + Down","Quit the bot"]],
+  res:[["1920x1080","Full HD"],["2560x1440","QHD"],["3440x1440","Ultrawide"]], any:false},
+ {id:"cleaner", name:"Window Cleaner", glyph:"▦", sub:"Clean this pane",
+  desc:"Finds the clean prompt, presses E on the orange circle and wipes the glass until the pane is done. Red circles are skipped.",
+  stats:[["Runtime","rt"],["Panes cleaned","panes"],["Status","state"],["Speed","sl"]],
+  slider:{label:"Speed", items:["1 Safe","2 Fast","3 Turbo","4 Insane"], def:3}, toggle:null,
+  keys:[["F1","Start"],["F2","Stop"],["F3","Change speed"],["F4","Wipe once now"],["Esc","Quit the bot"]],
+  res:[["1920x1080","Full HD"]], any:false},
+ {id:"fishing", name:"Auto Fishing", glyph:"≋", sub:"Del Perro Pier",
+  desc:"Presses E, clicks while the mouse icon is green, stops on red, and takes a short break with a small camera move every few minutes.",
+  stats:[["Runtime","rt"],["Fish caught","catches"],["Breaks","breaks"],["Status","state"]],
+  slider:null, toggle:null,
+  keys:[["F1","Start / stop"],["F3","Test mode"],["F4","Quit the bot"]],
+  res:[["1920x1080","Full HD"]], any:false},
+ {id:"afk", name:"Anti-AFK", glyph:"", icon:true, sub:"Keeps you in the server",
+  desc:"Turns the camera a little every few seconds so the server does not kick you for being AFK.",
+  stats:[["Runtime","rt"],["Camera moves","moves"],["Interval","sl"],["Right-click","tg"]],
+  slider:{label:"Interval", items:["10 sec","20 sec","30 sec","40 sec","50 sec","60 sec"], def:3}, toggle:{label:"Hold right-click", def:1},
+  keys:[["Up","Start"],["Down","Stop"],["PgUp / PgDn","Change interval"],["F6","Show its menu"],["F10","Quit the bot"]],
+  res:[], any:true}
+];
+var B = {}, CUR = "weed", S = null, prefsDone = false;
+
+function $(id){ return document.getElementById(id); }
+function send(c){ var e = $("cmd"); e.value = e.value ? e.value + "\n" + c : c; }
+function pad(n){ return (n < 10 ? "0" : "") + n; }
+function fmtTime(sec){ sec = Math.floor(sec || 0); return pad(Math.floor(sec/3600)) + ":" + pad(Math.floor(sec/60)%60) + ":" + pad(sec%60); }
+function fmtNum(v){ var n = parseInt(v, 10); if (isNaN(n)) return (v === undefined || v === "") ? "0" : v; return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+function now(){ var d = new Date(); return pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds()); }
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function ico(code){ return '<i class="ic">' + code + '</i>'; }
+
+/* ---------------- build ---------------- */
+function navItem(id, name, glyph, isIcon){
+  var g = isIcon ? '<span class="g ic" style="top:0">' + glyph + '</span>' : '<span class="g sym">' + glyph + '</span>';
+  return '<div class="it" id="nav_' + id + '" data-act="nav" data-id="' + id + '">' + g + name + '<span class="dot" id="dot_' + id + '"></span></div>';
+}
+
+function headHtml(title, sub, badgeId){
+  var h = '<div class="head"><div class="title">' + title + '</div><div class="sub">' + sub + '</div>';
+  if (badgeId) h += '<span class="badge" id="' + badgeId + '">Stopped</span>';
+  return h + '<div class="x" data-act="hide" title="Hide (press your menu key to show it again)">' + ico("&#xE8BB;") + '</div></div>';
+}
+
+function botPage(b){
+  var i, h = '<div class="page" id="page_' + b.id + '">' + headHtml(b.name, b.sub, "badge_" + b.id);
+  h += '<div class="stats">';
+  for (i = 0; i < b.stats.length; i++)
+    h += '<div class="st' + (i == b.stats.length - 1 ? ' last' : '') + '"><div class="l">' + b.stats[i][0] + '</div><div class="v' + (b.stats[i][1] == "earn" ? ' g' : '') + '" id="sv_' + b.id + '_' + b.stats[i][1] + '">-</div>'
+       + (b.stats[i][2] ? '<div class="u" id="sv_' + b.id + '_' + b.stats[i][2] + '"></div>' : '') + '</div>';
+  h += '</div>';
+  if (b.slider) {
+    h += '<div class="row"><div class="card slc"><span class="sll">' + b.slider.label + '</span>'
+       + '<div class="track" id="tr_' + b.id + '" data-id="' + b.id + '"><div class="rail"></div><div class="fill" id="fi_' + b.id + '"></div><div class="knob" id="kn_' + b.id + '"></div></div>'
+       + '<div class="val" id="va_' + b.id + '"></div></div>';
+    if (b.toggle) h += '<div class="tg" id="tg_' + b.id + '" data-act="tg" data-id="' + b.id + '"></div>';
+    h += '</div>';
+  }
+  h += '<div class="row"><div class="btn l" id="bs_' + b.id + '" data-act="stop" data-id="' + b.id + '">' + ico("&#xE71A;") + '&nbsp; Stop bot</div>'
+     + '<div class="btn hot" id="bg_' + b.id + '" data-act="start" data-id="' + b.id + '">' + ico("&#xE768;") + '&nbsp; Start bot</div></div>';
+  h += '<div class="card mt" id="lc_' + b.id + '"><div class="hd">' + ico("&#xE756;") + 'Activity log'
+     + '<span class="chip" id="au_' + b.id + '" data-act="auto" data-id="' + b.id + '">' + ico("&#xE73E;") + ' Auto scroll</span></div>'
+     + '<div class="lines" id="ln_' + b.id + '"><div id="lt_' + b.id + '"></div>'
+     + '<div class="empty" id="em_' + b.id + '"><div class="a" id="ea_' + b.id + '">Bot is stopped</div><div class="b">' + b.desc + '</div></div></div></div>';
+  h += '<div class="two"><div class="card l"><div class="hd">' + ico("&#xE765;") + 'Hotkeys</div>';
+  for (i = 0; i < b.keys.length; i++)
+    h += '<div class="kr"><span class="kb">' + b.keys[i][0] + '</span><span>' + b.keys[i][1] + '</span></div>';
+  h += '</div><div class="card"><div class="hd">' + ico("&#xE7F4;") + 'Supported resolutions</div>';
+  if (b.any) h += '<div class="rr me"><span class="n">Any resolution</span><span class="d">no screen reading</span></div>';
+  for (i = 0; i < b.res.length; i++)
+    h += '<div class="rr" id="rr_' + b.id + '_' + b.res[i][0] + '"><span class="n">' + b.res[i][0].replace("x", " x ") + '</span><span class="d">' + b.res[i][1] + '</span></div>';
+  h += '<div class="rmsg" id="rm_' + b.id + '"></div></div></div>';
+  return h + '</div>';
+}
+
+function ornamentPage(){
+  return '<div class="page" id="page_ornament">' + headHtml("Ornament Finder", "Map of every ornament", "")
+    + '<div class="card big"><div class="pin ic">&#xE707;</div><div class="a">Find the ornaments on the map</div>'
+    + '<div class="b">Opens the ornament map in your browser.</div>'
+    + '<div class="btn hot bt" data-act="open">' + ico("&#xE8A7;") + '&nbsp; Open map</div>'
+    + '<div class="btn bt2" id="copybtn" data-act="copy">' + ico("&#xE8C8;") + '&nbsp; Copy link</div></div></div>';
+}
+
+var ACCENTS = [["965D6E","C98EA0","Rose"],["B5474B","E58C8F","Red"],["C77A2E","EDB37A","Orange"],["3F8F6B","86CFAE","Green"],["3E74B8","8FB6E8","Blue"],["7B5CC4","B6A0EC","Purple"]];
+function settingsPage(){
+  var h = '<div class="page" id="page_settings">' + headHtml("Settings", "YAMA preferences", "");
+  h += '<div class="opt" id="opt_hide" data-act="opt" data-k="hide"></div>';
+  h += '<div class="opt" id="opt_overlay" data-act="opt" data-k="overlay"></div>';
+  h += '<div class="opt" id="opt_multi" data-act="opt" data-k="multi"></div>';
+  h += '<div class="row"><div class="btn l" data-act="stopall" style="color:#C3C3C3">' + ico("&#xE71A;") + '&nbsp; Stop all bots</div>'
+     + '<div class="btn l" data-act="folder" style="color:#C3C3C3">' + ico("&#xE8B7;") + '&nbsp; Bots folder</div>'
+     + '<div class="btn l" data-act="check" id="chkbtn" style="color:#C3C3C3">' + ico("&#xE895;") + '&nbsp; Check updates</div>'
+     + '<div class="btn l" data-act="logout" style="color:#C3C3C3">' + ico("&#xF3B1;") + '&nbsp; Log out</div>'
+     + '<div class="btn hot" data-act="exit">' + ico("&#xE7E8;") + '&nbsp; Exit YAMA</div></div>';
+  h += '<div class="two"><div class="card l"><div class="hd">' + ico("&#xE765;") + 'YAMA hotkeys<span class="note">click a key to change it</span></div>';
+  var ks = [["menu","Show / hide this menu"],["stop","Stop every bot"],["quit","Stop all and quit"]];
+  for (var i = 0; i < ks.length; i++)
+    h += '<div class="kr" style="height:28px"><span class="kb click" id="hk_' + ks[i][0] + '" data-act="rebind" data-k="' + ks[i][0] + '">-</span><span>' + ks[i][1] + '</span></div>';
+  h += '<div class="kr" style="height:30px;justify-content:center"><span class="lnk" data-act="resethk">' + ico("&#xE72C;") + '&nbsp; Reset hotkeys to default</span></div>';
+  h += '</div><div class="card"><div class="hd">' + ico("&#xE7F4;") + 'This computer</div>'
+     + '<div class="info"><span class="k">Screen</span><span class="v" id="inf_scr">-</span></div>'
+     + '<div class="info"><span class="k">Version</span><span class="v" id="inf_ver">-</span></div>'
+     + '<div class="info"><span class="k">Bots folder</span></div><div class="path" id="inf_dir">-</div>'
+     + '<div class="info" style="margin-top:4px"><span class="lnk" data-act="wizagain">' + ico("&#xE734;") + '&nbsp; Run the setup guide again</span></div></div></div>';
+  h += '<div class="two"><div class="card l"><div class="hd">' + ico("&#xE790;") + 'Accent color</div><div class="sws">';
+  for (i = 0; i < ACCENTS.length; i++)
+    h += '<span class="sw" id="sw_' + ACCENTS[i][0] + '" title="' + ACCENTS[i][2] + '" data-act="accent" data-a="' + ACCENTS[i][0] + '" data-b="' + ACCENTS[i][1] + '" style="background:#' + ACCENTS[i][0] + '"></span>';
+  h += '</div></div><div class="card"><div class="hd">' + ico("&#xE8EF;") + 'Earnings<span class="note">Weed Collector, per job</span></div>'
+     + '<div class="pr">Pay $<input type="text" id="pr_pay" maxlength="7">Bud<input type="text" id="pr_bud" maxlength="4"></div></div></div>';
+  return h + '</div>';
+}
+
+function build(){
+  var n = "", m = "", i;
+  for (i = 0; i < BOTS.length; i++) {
+    var b = BOTS[i];
+    B[b.id] = b;
+    b.sel = b.slider ? b.slider.def : 1;
+    b.tgOn = b.toggle ? b.toggle.def : 0;
+    b.auto = true;
+    b.lines = [];
+    b.state = 0;
+    n += navItem(b.id, b.name, b.glyph, b.icon);
+    m += botPage(b);
+  }
+  n += navItem("ornament", "Ornament Finder", "&#xE707;", true);
+  n += '<div class="sep"></div>' + navItem("settings", "Settings", "&#xE713;", true);
+  m += ornamentPage() + settingsPage();
+  $("navitems").innerHTML = n;
+  $("main").innerHTML = m;
+  for (i = 0; i < BOTS.length; i++) { drawSlider(BOTS[i]); drawToggle(BOTS[i]); drawAuto(BOTS[i]); }
+  show("weed");
+}
+
+/* ---------------- pages ---------------- */
+function show(id){
+  var ids = ["weed","cleaner","fishing","afk","ornament","settings"];
+  for (var i = 0; i < ids.length; i++) {
+    $("page_" + ids[i]).className = "page" + (ids[i] == id ? " on" : "");
+    $("nav_" + ids[i]).className = "it" + (ids[i] == id ? " on" : "");
+  }
+  CUR = id;
+  if (B[id]) { fitLog(B[id]); drawLog(B[id]); }
+}
+
+function fitLog(b){
+  var page = $("page_" + b.id), ln = $("ln_" + b.id);
+  ln.style.height = "60px";
+  var kids = page.children, last = kids[kids.length - 1];
+  var used = last.getBoundingClientRect().bottom - page.getBoundingClientRect().top;
+  var free = 564 - used;
+  var h = 60 + free - 8;
+  if (h < 60) h = 60;
+  ln.style.height = h + "px";
+  b.rows = Math.max(2, Math.floor((h - 12) / 18));
+}
+
+/* ---------------- slider / toggles ---------------- */
+function drawSlider(b){
+  if (!b.slider) return;
+  var n = b.slider.items.length, f = (b.sel - 1) / (n - 1);
+  $("kn_" + b.id).style.left = (f * 100) + "%";
+  $("fi_" + b.id).style.width = (f * 100) + "%";
+  $("va_" + b.id).innerHTML = b.slider.items[b.sel - 1];
+  drawStatsLocal(b);
+}
+function drawToggle(b){
+  if (!b.toggle) return;
+  var e = $("tg_" + b.id);
+  e.className = "tg" + (b.tgOn ? " on" : "");
+  e.innerHTML = (b.tgOn ? ico("&#xE73E;") : ico("&#xE711;")) + "&nbsp; " + b.toggle.label;
+  drawStatsLocal(b);
+}
+function drawAuto(b){ $("au_" + b.id).className = "chip" + (b.auto ? "" : " off"); }
+function savePref(b){ send("pref|" + b.id + "|" + b.sel + "|" + b.tgOn); }
+
+var DRAG = null;
+function sliderAt(b, x){
+  var r = $("tr_" + b.id).getBoundingClientRect();
+  var f = (x - r.left) / (r.right - r.left);
+  if (f < 0) f = 0; if (f > 1) f = 1;
+  var idx = Math.round(f * (b.slider.items.length - 1)) + 1;
+  if (idx != b.sel) { b.sel = idx; drawSlider(b); }
+}
+
+/* ---------------- log ---------------- */
+function addLog(id, msg){
+  var b = B[id]; if (!b) return;
+  b.lines.push('<span class="t">' + now() + '</span>&nbsp; ' + esc(msg));
+  if (b.lines.length > 300) b.lines.shift();
+  if (id == CUR) drawLog(b);
+}
+function drawLog(b){
+  var n = b.lines.length, rows = b.rows || 6;
+  var first = b.auto ? Math.max(0, n - rows) : 0;
+  $("lt_" + b.id).innerHTML = b.lines.slice(first, first + rows).join("<br>");
+  $("em_" + b.id).style.display = n ? "none" : "block";
+}
+
+/* ---------------- state from AutoHotkey ---------------- */
+function statusOf(id){ return (S && S.bots && S.bots[id]) ? S.bots[id] : {on:0, rt:0, st:{}}; }
+
+function drawStatsLocal(b){
+  var s = statusOf(b.id), i, key, v, e;
+  for (i = 0; i < b.stats.length; i++) {
+    key = b.stats[i][1];
+    if (key == "rt") v = s.on ? fmtTime(s.rt) : "00:00:00";
+    else if (key == "sl") v = b.slider.items[b.sel - 1];
+    else if (key == "tg") v = b.tgOn ? "On" : "Off";
+    else if (key == "run") v = s.on == 1 ? "Fishing" : (s.on == 2 ? "Paused" : "Idle");
+    else if (key == "state") v = (s.st && s.st.state) ? s.st.state : (s.on ? "-" : "Idle");
+    else if (key == "earn") v = "$" + fmtNum(jobsOf(s) * price().pay);
+    else if (key == "ph") v = s.on && s.rt >= 60 ? "$" + fmtNum(Math.round(jobsOf(s) * price().pay * 3600 / s.rt)) : "-";
+    else v = fmtNum(s.st ? s.st[key] : 0);
+    e = $("sv_" + b.id + "_" + key);
+    if (e && e.innerHTML != esc(v)) e.innerHTML = esc(v);
+    if (b.stats[i][2]) {
+      var sk = b.stats[i][2], sv = "";
+      if (sk == "bud") sv = fmtNum(jobsOf(s) * price().bud) + " marijuana bud";
+      if (sk == "jph") sv = (s.on && s.rt >= 60 ? (jobsOf(s) * 3600 / s.rt).toFixed(1) : "0") + " jobs / hour";
+      e = $("sv_" + b.id + "_" + sk);
+      if (e && e.innerHTML != esc(sv)) e.innerHTML = esc(sv);
+    }
+  }
+}
+function jobsOf(s){ var n = parseInt(s.st ? s.st.jobs : 0, 10); return isNaN(n) ? 0 : n; }
+function price(){ return (S && S.price) ? S.price : {pay:665, bud:5}; }
+
+var LOGGED = null, REM = true;
+function showLogin(on){
+  $("login").style.display = on ? "block" : "none";
+  if (on) { try { $("lg_name").focus(); } catch (e) {} }
+}
+function applyUser(){
+  var u = S.user;
+  var logged = !!(u && u.name);
+  if (logged !== LOGGED) { LOGGED = logged; showLogin(!logged); }
+  if (logged) {
+    $("uname").innerHTML = esc(u.name);
+    $("uid").innerHTML = "ID " + esc(u.id);
+    $("uav").innerHTML = esc(u.name.charAt(0).toUpperCase());
+  }
+}
+function clean(v){ return String(v).replace(/[|\r\n]/g, " ").replace(/^\s+|\s+$/g, ""); }
+function doLogin(){
+  var n = clean($("lg_name").value), id = $("lg_id").value.replace(/[^0-9]/g, ""), ok = true;
+  $("lg_id").value = id;
+  if (!n) { $("lg_e1").innerHTML = "Enter your Discord name"; ok = false; }
+  if (!id) { $("lg_e2").innerHTML = "Enter your server ID"; ok = false; }
+  if (!ok) return;
+  send("login|" + n + "|" + id + "|" + (REM ? 1 : 0));
+}
+
+/* ---- accent color: one stylesheet rebuilt for the chosen color ---- */
+var THEME = "";
+function hex2(h){ return [parseInt(h.substr(0,2),16), parseInt(h.substr(2,2),16), parseInt(h.substr(4,2),16)]; }
+function mix(a, b, f){ var x = hex2(a), y = hex2(b), o = "#"; for (var i = 0; i < 3; i++) { var v = Math.round(x[i] * f + y[i] * (1 - f)); o += (v < 16 ? "0" : "") + v.toString(16); } return o; }
+function theme(a, b){
+  var k = a + b; if (k == THEME) return; THEME = k;
+  var A = "#" + a, Bc = "#" + b, D = mix(a, "121112", .22);
+  var css = ".it.on{background:" + D + "}.fill{background:" + A + "}.knob{background:" + A + ";border-color:" + Bc + "}.tg.on{color:" + Bc + "}"
+    + ".btn.hot{background:" + A + "}.hd .ic{color:" + A + "}.chip{border-color:" + A + ";color:" + Bc + "}.chip.off{border-color:#3A3537;color:#6E6E70}"
+    + ".kb.cap{background:" + A + "}.opt.on .ic{color:" + Bc + "}.big .pin{color:" + A + "}#login .fd.f{border-color:" + A + "}#login .fd .ic{color:" + A + "}"
+    + "#login .rem.on .ic{color:" + Bc + "}#login .go{background:" + A + "}.usr .av{background:" + D + ";color:" + Bc + "}"
+    + ".mb .bf{background:" + A + "}.icb{background:" + D + ";color:" + Bc + "}.updp{border-color:" + A + ";background:" + D + "}.updp .b{color:" + Bc + "}"
+    + ".ch .bar.on{background:" + A + "}.dt.on{background:" + A + "}#updic{color:" + Bc + "}";
+  var old = $("themecss"); if (old) old.parentNode.removeChild(old);
+  var st = document.createElement("style"); st.id = "themecss"; st.type = "text/css";
+  if (st.styleSheet) st.styleSheet.cssText = css; else st.appendChild(document.createTextNode(css));
+  document.getElementsByTagName("head")[0].appendChild(st);
+  for (var i = 0; i < ACCENTS.length; i++) { var e = $("sw_" + ACCENTS[i][0]); if (e) e.className = "sw" + (ACCENTS[i][0].toUpperCase() == a.toUpperCase() ? " on" : ""); }
+}
+
+/* ---- remote update ---- */
+var UPD_OPEN = false, UPD_SEEN = "";
+function applyUpd(){
+  var u = S.upd || {state:"none"}, st = u.state;
+  var show = (st == "available" || st == "downloading" || st == "installing" || st == "failed");
+  $("updp").style.display = show ? "block" : "none";
+  if (show) $("updpv").innerHTML = "v" + esc(S.ver) + " &rarr; v" + esc(u.ver);
+  if (st == "available" && UPD_SEEN != u.ver && LOGGED) { UPD_SEEN = u.ver; UPD_OPEN = true; }
+  if (!show) UPD_OPEN = false;
+  $("ov_upd").style.display = (UPD_OPEN && LOGGED && !WIZ_ON) ? "block" : "none";
+  if (UPD_OPEN) {
+    $("updt").innerHTML = "YAMA " + esc(u.ver) + " is ready";
+    var n = ""; for (var i = 0; i < (u.notes || []).length; i++) n += '<div><span style="color:#6E6E70">&bull;</span>&nbsp; ' + esc(u.notes[i]) + '</div>';
+    $("updn").innerHTML = n || '<div>Fixes and improvements.</div>';
+    $("updb").style.width = (st == "available" ? 0 : u.pct) + "%";
+    var busy = (st == "downloading" || st == "installing");
+    $("updm").innerHTML = st == "failed" ? '<span style="color:#FF6B6B">' + esc(u.msg) + '</span>' : (busy ? esc(u.msg) : "Your login and settings are kept.");
+    $("updgo").innerHTML = busy ? "Updating..." : (st == "failed" ? "Try again" : "Update now");
+  }
+  var cb = $("chkbtn"), lbl = ico("&#xE895;") + "&nbsp; Check updates";
+  if (st == "checking") lbl = "Checking...";
+  else if (st == "uptodate") lbl = ico("&#xE73E;") + "&nbsp; Up to date";
+  else if (st == "checkfail") lbl = "Can't reach server";
+  else if (st == "off") lbl = "Not set up yet";
+  if (cb.innerHTML != lbl) cb.innerHTML = lbl;
+}
+
+/* ---- session summary ---- */
+var SUM_SEEN = 0;
+function applySum(){
+  var m = S.summary, on = !!(m && m.id && m.id != SUM_SEEN && LOGGED && !WIZ_ON && !UPD_OPEN);
+  $("ov_sum").style.display = on ? "block" : "none";
+  if (!on || $("ov_sum").getAttribute("data-id") == String(m.id)) return;
+  $("ov_sum").setAttribute("data-id", String(m.id));
+  $("sumn").innerHTML = esc(m.name);
+  $("sumtm").innerHTML = esc(m.time);
+  var g = "";
+  for (var i = 0; i < m.items.length; i++) g += '<div class="c' + (i == m.items.length - 1 ? ' last' : '') + '"><div class="l">' + esc(m.items[i][0]) + '</div><div class="v">' + esc(m.items[i][1]) + '</div></div>';
+  $("sumg").innerHTML = g;
+  $("sume").innerHTML = m.earned ? "+$" + fmtNum(m.earned) + '<span style="font-size:12px;color:#7A7A7C;font-weight:400">&nbsp; earned this session</span>' : "";
+  var c = "", bars = m.bars || [], mx = 1;
+  for (i = 0; i < bars.length; i++) if (bars[i][1] > mx) mx = bars[i][1];
+  for (i = 0; i < bars.length; i++) {
+    var x = i * 54 + 4, hgt = Math.max(3, Math.round(bars[i][1] / mx * 46));
+    c += '<div class="bar' + (i == bars.length - 1 ? ' on' : '') + '" style="left:' + x + 'px;height:' + hgt + 'px" title="$' + fmtNum(bars[i][1]) + '"></div><div class="d" style="left:' + x + 'px">' + esc(bars[i][0]) + '</div>';
+  }
+  $("sumc").innerHTML = c;
+  $("sumc").style.display = bars.length ? "block" : "none";
+}
+
+/* ---- first-run guide ---- */
+var WIZ_ON = false, WI = 0, WIZ_LOCAL_DONE = false;
+function wizSteps(){
+  var ok = [], bad = [];
+  for (var i = 0; i < BOTS.length; i++) {
+    var b = BOTS[i], fit = b.any;
+    for (var r = 0; r < b.res.length; r++) if (b.res[r][0] == S.screen) fit = true;
+    (fit ? ok : bad).push(b.name);
+  }
+  var scr = S.screen ? S.screen.replace("x", " x ") : "";
+  var sc = ok.length ? "Works here: " + ok.join(", ") + "." : "";
+  if (bad.length) sc += " Made for other screens: " + bad.join(", ") + ".";
+  return [["&#xE734;", "Welcome to YAMA, " + esc(S.user ? S.user.name : ""), "Four quick steps and your bots are ready."],
+          ["&#xE7F4;", "Game display mode", "Set FiveM to Borderless or Windowed so the bots can see the game."],
+          ["&#xE740;", "Your screen: " + esc(scr), esc(sc)],
+          ["&#xE765;", "Your menu key", "Press " + esc(S.hk ? S.hk.menu : "Insert") + " any time to show or hide YAMA. You can change it in Settings."],
+          ["&#xE73E;", "All set", "Pick a bot on the left and press Start bot."]];
+}
+function drawWiz(){
+  var W = wizSteps(), d = "";
+  $("wzi").innerHTML = W[WI][0]; $("wzt").innerHTML = W[WI][1]; $("wzs").innerHTML = W[WI][2];
+  for (var i = 0; i < W.length; i++) d += '<span class="dt' + (i == WI ? ' on' : '') + '"></span>';
+  $("wzd").innerHTML = d;
+  $("wzb").style.visibility = WI ? "visible" : "hidden";
+  $("wzn").innerHTML = WI == W.length - 1 ? "Start using YAMA" : "Next";
+}
+function applyWiz(){
+  var want = !!(S.wizard && LOGGED && !WIZ_LOCAL_DONE);
+  if (!S.wizard) WIZ_LOCAL_DONE = false;
+  if (want && !WIZ_ON) { WI = 0; drawWiz(); }
+  WIZ_ON = want;
+  $("ov_wiz").style.display = want ? "block" : "none";
+}
+
+/* ---- prices in Settings ---- */
+var PR_FOCUS = false;
+function applyPrice(){
+  if (PR_FOCUS) return;
+  var p = price();
+  if ($("pr_pay").value != String(p.pay)) $("pr_pay").value = p.pay;
+  if ($("pr_bud").value != String(p.bud)) $("pr_bud").value = p.bud;
+}
+function savePrice(){
+  var a = $("pr_pay").value.replace(/[^0-9]/g, ""), b = $("pr_bud").value.replace(/[^0-9]/g, "");
+  if (a === "" || b === "") { PR_FOCUS = false; applyPrice(); return; }
+  send("price|" + a + "|" + b);
+}
+
+function apply(){
+  var i, b, s, running = 0, paused = 0;
+  applyUser();
+  if (S.accent) theme(S.accent.a, S.accent.b);
+  if (!prefsDone && S.prefs) {
+    for (i = 0; i < BOTS.length; i++) {
+      b = BOTS[i]; var p = S.prefs[b.id];
+      if (p) {
+        if (b.slider && p.sel >= 1 && p.sel <= b.slider.items.length) b.sel = p.sel;
+        if (b.toggle && p.tg >= 0) b.tgOn = p.tg ? 1 : 0;
+        drawSlider(b); drawToggle(b);
+      }
+    }
+    prefsDone = true;
+  }
+  for (i = 0; i < BOTS.length; i++) {
+    b = BOTS[i]; s = statusOf(b.id);
+    if (s.on == 1) running++;
+    if (s.on == 2) paused++;
+    if (b.state != s.on) {
+      b.state = s.on;
+      var bd = $("badge_" + b.id);
+      bd.className = "badge" + (s.on == 1 ? " run" : (s.on == 2 ? " pau" : ""));
+      bd.innerHTML = s.on == 1 ? "Running" : (s.on == 2 ? "Paused" : "Stopped");
+      var on = s.on > 0;
+      $("bs_" + b.id).className = "btn l" + (on ? " hot" : "");
+      $("bg_" + b.id).className = "btn" + (on ? "" : " hot");
+      $("bg_" + b.id).innerHTML = ico("&#xE768;") + "&nbsp; " + (on ? "Running" : "Start bot");
+      $("ea_" + b.id).innerHTML = on ? "Bot is running" : "Bot is stopped";
+      var d = $("dot_" + b.id);
+      d.style.display = on ? "block" : "none";
+      d.className = "dot" + (s.on == 2 ? " p" : "");
+    }
+    drawStatsLocal(b);
+    if (!b.resDone && S.screen) {
+      var ok = b.any;
+      for (var r = 0; r < b.res.length; r++) {
+        if (b.res[r][0] == S.screen) {
+          ok = true;
+          var row = $("rr_" + b.id + "_" + b.res[r][0]);
+          row.className = "rr me";
+          row.getElementsByTagName("span")[1].innerHTML = "Your screen";
+        }
+      }
+      var rm = $("rm_" + b.id);
+      if (ok) { rm.style.color = "#5BE38A"; rm.innerHTML = b.any ? "Works at any screen size" : "Your screen is supported"; }
+      else { rm.style.color = "#FFB74D"; rm.innerHTML = "Your screen (" + S.screen.replace("x", " x ") + ") is not on the list. The bot may not see the game."; }
+      b.resDone = true;
+      if (b.id == CUR) { fitLog(b); drawLog(b); }
+    }
+  }
+  var t = $("ftrun");
+  if (running + paused == 0) { t.style.color = "#6E6E70"; t.innerHTML = "No bot running"; }
+  else { t.style.color = "#5BE38A"; t.innerHTML = '<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#5BE38A;margin-right:6px"></span>' + (running + paused) + (running + paused == 1 ? " bot running" : " bots running"); }
+  if (S.screen) { $("ftscr").innerHTML = S.screen.replace("x", " x ") + " · v" + esc(S.ver || ""); $("inf_scr").innerHTML = S.screen.replace("x", " x "); }
+  $("inf_ver").innerHTML = "v" + esc(S.ver || "");
+  applyWiz(); applyUpd(); applySum(); applyPrice();
+  if (S.dir) $("inf_dir").innerHTML = esc(S.dir);
+  if (S.hk) {
+    var ks = ["menu","stop","quit"];
+    for (i = 0; i < ks.length; i++) {
+      var e = $("hk_" + ks[i]);
+      if (S.capture == ks[i]) { e.className = "kb click cap"; e.innerHTML = "Press a key... (Esc)"; }
+      else if (S.hkmsg && S.hkmsgKey == ks[i]) { e.className = "kb click cap"; e.innerHTML = esc(S.hkmsg); }
+      else { e.className = "kb click"; e.innerHTML = esc(S.hk[ks[i]]); }
+    }
+  }
+  if (S.opts) {
+    var oh = $("opt_hide"), om = $("opt_multi");
+    oh.className = "opt" + (S.opts.hide ? " on" : "");
+    oh.innerHTML = ico(S.opts.hide ? "&#xE73E;" : "&#xE711;") + "Hide this menu after starting a bot&nbsp;&nbsp;<span style='color:#6E6E70'>(press " + esc(S.hk ? S.hk.menu : "Insert") + " to bring it back)</span>";
+    var ov = $("opt_overlay");
+    ov.className = "opt" + (S.opts.overlay ? " on" : "");
+    ov.innerHTML = ico(S.opts.overlay ? "&#xE73E;" : "&#xE711;") + "Show bot status at the top left of the screen&nbsp;&nbsp;<span style='color:#6E6E70'>(only while a bot is running)</span>";
+    om.className = "opt" + (S.opts.multi ? " on" : "");
+    om.innerHTML = ico(S.opts.multi ? "&#xE73E;" : "&#xE711;") + "Allow several bots at the same time&nbsp;&nbsp;<span style='color:#6E6E70'>(their hotkeys may clash)</span>";
+  }
+}
+
+function poll(){
+  var e = $("in"), v = e.value;
+  if (v) {
+    e.value = "";
+    try { S = JSON.parse(v); apply(); } catch (err) {}
+  }
+  var l = $("inlog"), lv = l.value;
+  if (lv) {
+    l.value = "";
+    var parts = lv.split("\n");
+    for (var i = 0; i < parts.length; i++) {
+      var k = parts[i].indexOf("|");
+      if (k > 0) addLog(parts[i].substring(0, k), parts[i].substring(k + 1));
+    }
+  }
+}
+
+/* ---------------- input ---------------- */
+function actEl(t){
+  while (t && t != document.body) {
+    if (t.getAttribute && t.getAttribute("data-act")) return t;
+    t = t.parentNode;
+  }
+  return null;
+}
+function trackEl(t){
+  while (t && t != document.body) {
+    if (t.className && typeof t.className == "string" && t.className.indexOf("track") == 0) return t;
+    t = t.parentNode;
+  }
+  return null;
+}
+
+function isInput(t){ return t && t.tagName && t.tagName.toUpperCase() == "INPUT"; }
+document.onmousedown = function(ev){
+  ev = ev || window.event;
+  if (ev.button == 2) return false;
+  var t = ev.target || ev.srcElement;
+  if (isInput(t)) return true;
+  var tr = trackEl(t);
+  if (tr) { DRAG = B[tr.getAttribute("data-id")]; sliderAt(DRAG, ev.clientX); return false; }
+  if (!actEl(t)) send("drag");
+  return false;
+};
+document.onmousemove = function(ev){ ev = ev || window.event; if (DRAG) sliderAt(DRAG, ev.clientX); };
+document.onmouseup = function(){ if (DRAG) { savePref(DRAG); DRAG = null; } };
+
+document.onclick = function(ev){
+  ev = ev || window.event;
+  var el = actEl(ev.target || ev.srcElement);
+  if (!el) return;
+  var a = el.getAttribute("data-act"), id = el.getAttribute("data-id"), b = B[id];
+  if (a == "nav") show(id);
+  else if (a == "hide") send("hide");
+  else if (a == "start") {
+    if (b.state) return;
+    var m = "Starting";
+    if (b.slider) m += "  ·  " + b.slider.label + ": " + b.slider.items[b.sel - 1];
+    if (b.toggle) m += "  ·  " + b.toggle.label + ": " + (b.tgOn ? "on" : "off");
+    addLog(id, m);
+    send("start|" + id + "|" + b.sel + "|" + b.tgOn);
+  }
+  else if (a == "stop") { if (b.state) send("stop|" + id); }
+  else if (a == "tg") { b.tgOn = b.tgOn ? 0 : 1; drawToggle(b); savePref(b); }
+  else if (a == "auto") { b.auto = !b.auto; drawAuto(b); drawLog(b); }
+  else if (a == "opt") send("opt|" + el.getAttribute("data-k"));
+  else if (a == "rebind") send("rebind|" + el.getAttribute("data-k"));
+  else if (a == "resethk") send("resethk");
+  else if (a == "stopall") send("stopall");
+  else if (a == "folder") send("folder");
+  else if (a == "exit") send("exit");
+  else if (a == "login") doLogin();
+  else if (a == "accent") { theme(el.getAttribute("data-a"), el.getAttribute("data-b")); send("accent|" + el.getAttribute("data-a") + "|" + el.getAttribute("data-b")); }
+  else if (a == "check") send("check");
+  else if (a == "updopen") { UPD_OPEN = true; applyUpd(); }
+  else if (a == "updlater") { UPD_OPEN = false; applyUpd(); }
+  else if (a == "update") { var us = S.upd ? S.upd.state : ""; if (us == "available" || us == "failed") send("update"); }
+  else if (a == "sumok") { if (S.summary) { SUM_SEEN = S.summary.id; send("sumok|" + S.summary.id); } $("ov_sum").style.display = "none"; }
+  else if (a == "wzback") { if (WI) { WI--; drawWiz(); } }
+  else if (a == "wznext") { if (WI < wizSteps().length - 1) { WI++; drawWiz(); } else { WIZ_LOCAL_DONE = true; WIZ_ON = false; $("ov_wiz").style.display = "none"; send("wizdone"); } }
+  else if (a == "wizagain") { WIZ_LOCAL_DONE = false; send("wizagain"); }
+  else if (a == "logout") { $("lg_name").value = ""; $("lg_id").value = ""; send("logout"); }
+  else if (a == "rem") { REM = !REM; el.className = "rem" + (REM ? " on" : ""); el.innerHTML = ico(REM ? "&#xE73A;" : "&#xE739;") + "Remember me"; }
+  else if (a == "open") send("open");
+  else if (a == "copy") {
+    send("copy");
+    var c = $("copybtn"); c.innerHTML = ico("&#xE73E;") + "&nbsp; Copied";
+    setTimeout(function(){ c.innerHTML = ico("&#xE8C8;") + "&nbsp; Copy link"; }, 1500);
+  }
+};
+
+document.oncontextmenu = function(){ return false; };
+document.onselectstart = function(ev){ ev = ev || window.event; return isInput(ev.target || ev.srcElement); };
+document.ondragstart = function(){ return false; };
+document.onkeydown = function(ev){
+  ev = ev || window.event;
+  var k = ev.keyCode, t = ev.target || ev.srcElement;
+  if (isInput(t) && k == 13) {
+    if (t.id == "lg_name") { try { $("lg_id").focus(); } catch (e) {} }
+    else if (t.id == "lg_id") doLogin();
+    else { savePrice(); try { t.blur(); } catch (e) {} }
+    return false;
+  }
+  if (k == 116 || (k == 8 && !isInput(t)) || (ev.ctrlKey && (k == 82 || k == 80 || k == 70 || k == 78 || k == 79 || k == 76))) {
+    if (ev.preventDefault) ev.preventDefault();
+    ev.returnValue = false;
+    return false;
+  }
+};
+document.onmousewheel = function(ev){ ev = ev || window.event; if (ev.ctrlKey) return false; };
+
+build();
+(function(){
+  var a = $("lg_name"), b = $("lg_id");
+  a.onfocus = function(){ $("fd1").className = "fd f"; };  a.onblur = function(){ $("fd1").className = "fd"; };
+  b.onfocus = function(){ $("fd2").className = "fd f"; };  b.onblur = function(){ $("fd2").className = "fd"; };
+  a.onkeyup = function(){ if (a.value) $("lg_e1").innerHTML = ""; };
+  b.onkeyup = function(){ var v = b.value.replace(/[^0-9]/g, ""); if (v != b.value) b.value = v; if (v) $("lg_e2").innerHTML = ""; };
+  var ps = [$("pr_pay"), $("pr_bud")];
+  for (var i = 0; i < ps.length; i++) {
+    ps[i].onfocus = function(){ PR_FOCUS = true; };
+    ps[i].onblur = function(){ PR_FOCUS = false; savePrice(); };
+    ps[i].onkeyup = function(){ var v = this.value.replace(/[^0-9]/g, ""); if (v != this.value) this.value = v; };
+  }
+})();
+setInterval(poll, 150);
+</script>
+</body>
+</html>
