@@ -5,7 +5,7 @@ SetWorkingDir A_ScriptDir
 CoordMode "Mouse", "Screen"
 
 ;==============================================================================
-;   Y A M A  2.5  -  one menu for all your bots
+;   Y A M A  2.6  -  one menu for all your bots
 ;
 ;   Default hotkeys (change them in Settings - they are saved in yama_settings.ini):
 ;   Insert             show / hide this menu
@@ -21,7 +21,7 @@ if !A_IsAdmin {
     ExitApp
 }
 
-YAMA_VERSION := "2.5"
+YAMA_VERSION := "2.6"
 
 ; ---- remote updates --------------------------------------------------------
 ; The folder online that holds version.ini and every YAMA file (GitHub "raw" link).
@@ -32,7 +32,8 @@ INI     := A_ScriptDir "\yama_settings.ini"
 HISTORY := A_ScriptDir "\yama_history.csv"
 UI_FILE := A_ScriptDir "\ui\yama.html"
 ORN_DEFAULT := "https://debate-issue-strength-manufacture.trycloudflare.com/map/"
-ORN_URL := IniRead(INI, "remote", "ornament", ORN_DEFAULT)
+ORN_URL := IniRead(INI, "remote", "ornament", ORN_DEFAULT)            ; from the update file
+ORN_CUSTOM := IniRead(INI, "options", "ornament_custom", "")           ; the member's own link (wins)
 GW := 900
 GH := 600
 
@@ -160,7 +161,7 @@ PollCmd() {
 }
 
 HandleCmd(line) {
-    global optHide, optMulti, optOverlay, USER_NAME, USER_ID, USER_AVATAR, SUMMARY, WIZ_DONE
+    global optHide, optMulti, optOverlay, USER_NAME, USER_ID, USER_AVATAR, SUMMARY, WIZ_DONE, ORN_CUSTOM
     p := StrSplit(line, "|")
     c := p[1]
     if (c = "login" && p.Length >= 4) {
@@ -192,6 +193,18 @@ HandleCmd(line) {
         } else if (StrLen(url) <= 300 && RegExMatch(url, "i)^https://[^\s`"'<>|]+\.(png|jpe?g|gif)(\?[^\s`"'<>|]*)?$")) {
             USER_AVATAR := url
             IniWrite(url, INI, "user", "avatar")
+        }
+        PushState()
+        return
+    }
+    if (c = "orn") {
+        url := Trim(SubStr(line, 5))                     ; everything after "orn|"
+        if (url = "") {
+            ORN_CUSTOM := ""
+            try IniDelete(INI, "options", "ornament_custom")
+        } else if (StrLen(url) <= 500 && RegExMatch(url, "i)^https?://[^\s`"'<>|]+$")) {
+            ORN_CUSTOM := url
+            IniWrite(url, INI, "options", "ornament_custom")
         }
         PushState()
         return
@@ -260,13 +273,13 @@ HandleCmd(line) {
     } else if (c = "folder") {
         Run('explorer "' A_ScriptDir '\bots"')
     } else if (c = "open") {
-        try Run(ORN_URL)
+        try Run(OrnUrl())
         catch
-            MsgBox("Could not open the browser.`n`n" ORN_URL, "YAMA")
+            MsgBox("Could not open the browser.`n`n" OrnUrl(), "YAMA")
         if optHide
             G.Hide()
     } else if (c = "copy") {
-        A_Clipboard := ORN_URL
+        A_Clipboard := OrnUrl()
     } else if (c = "exit") {
         ExitApp
     }
@@ -341,6 +354,7 @@ PushState() {
             . ',"hkmsg":' Q(HKMSG) ',"hkmsgKey":' Q(HKMSG_KEY)
             . ',"opts":{"hide":' (optHide ? 1 : 0) ',"multi":' (optMulti ? 1 : 0) ',"overlay":' (optOverlay ? 1 : 0) '}'
             . ',"ver":' Q(YAMA_VERSION)
+            . ',"orn":{"url":' Q(OrnUrl()) ',"custom":' Q(ORN_CUSTOM) ',"base":' Q(ORN_URL) '}'
             . ',"accent":{"a":' Q(ACC_A) ',"b":' Q(ACC_B) '}'
             . ',"price":{"pay":' PRICE_PAY ',"bud":' PRICE_BUD ',"opay":' PRICE_OPAY '}'
             . ',"wizard":' (WIZ_DONE ? 0 : 1)
@@ -1033,4 +1047,9 @@ ForgetUser() {
     try IniDelete(INI, "user", "name")
     try IniDelete(INI, "user", "id")
     try IniDelete(INI, "user", "avatar")
+}
+
+; the Ornament Finder link: your own one if you set it, otherwise the one from the update file
+OrnUrl() {
+    return (ORN_CUSTOM != "") ? ORN_CUSTOM : ORN_URL
 }
