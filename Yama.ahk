@@ -23,7 +23,7 @@ if !A_IsAdmin {
     ExitApp
 }
 
-YAMA_VERSION := "2.8"
+YAMA_VERSION := "2.9"
 
 ; ---- remote updates --------------------------------------------------------
 ; The folder online that holds version.ini and every YAMA file (GitHub "raw" link).
@@ -49,7 +49,7 @@ NewBot(id, script, hasSlider, hasToggle) {
 NewBot("weed",    "bots\weed_bot.ahk",                     true,  true)     ; toggle = auto accept job
 NewBot("orange",  "bots\orange_bot.ahk",                   true,  true)
 NewBot("cleaner", "bots\window_cleaner\WindowCleaner.ahk", true,  false)
-NewBot("fishing", "bots\auto_fishing.ahk",                 false, false)
+NewBot("fishing", "bots\auto_fishing.ahk",                 true,  false)    ; slider = click speed
 NewBot("afk",     "bots\anti_afk.ahk",                     true,  true)
 BOT_ORDER := ["weed", "orange", "cleaner", "fishing", "afk"]
 
