@@ -181,6 +181,8 @@ ST.inGame     := false
 ST.collected  := 0
 ST.session    := 0           ; leaves bagged in the current minigame
 ST.jobsDone   := 0
+ST.totalDone  := 0           ; plants / trees finished since start (for YAMA)
+ST.runsDone   := 0           ; whole jobs finished (5 of 5) since start - the game pays per job
 ST.runEnded   := 0
 ST.lastE      := 0
 ST.eSeen      := 0           ; consecutive scans that saw the E prompt
@@ -243,7 +245,7 @@ UpdateHud()
 YamaStats() {
     try {
         f := FileOpen(A_Temp "\yama_stats_weed.txt", "w", "UTF-8")
-        f.Write("active=" (ST.running ? 1 : 0) "`nleaves=" ST.collected "`njobs=" ST.jobsDone "`nstate=" ST.state "`n")
+        f.Write("active=" (ST.running ? 1 : 0) "`nleaves=" ST.collected "`njobs=" ST.runsDone "`ntrees=" ST.totalDone "`nrun=" ST.jobsDone "/" CFG.jobsPerRun "`nstate=" ST.state "`n")
         f.Close()
     }
 }
@@ -1905,6 +1907,9 @@ MainLoop() {
             ST.lastDrag := ""
             if (ST.plantOK || ST.session >= CFG.minBagged) {
                 ST.jobsDone := ST.jobsDone + 1
+                ST.totalDone := ST.totalDone + 1
+                if (ST.jobsDone = CFG.jobsPerRun)
+                    ST.runsDone := ST.runsDone + 1      ; the 5th one: the job is paid
                 ST.acceptTries := 0
                 ST.warn := ""
                 ST.action := "plant " ST.jobsDone " of " CFG.jobsPerRun " done"
