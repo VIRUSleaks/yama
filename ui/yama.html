@@ -232,7 +232,13 @@ var BOTS = [
  {id:"weed", name:"Weed Collector", glyph:"✿", sub:"Treating the plants",
   desc:"You walk and press E. The bot plays the leaf minigame, drops every leaf in the basket and takes the job again from the F2 menu.",
   stats:[["Runtime","rt"],["Leaves","leaves"],["Jobs done","jobs"],["Earned","earn","bud"],["Per hour","ph","jph"]],
-  slider:{label:"Speed", items:["1 Safe","2 Slow","3 Normal","4 Fast","5 Turbo","6 Insane","7 Ludicrous"], def:4}, toggle:null,
+  slider:{label:"Speed", items:["1 Safe","2 Slow","3 Normal","4 Fast","5 Turbo","6 Insane","7 Ludicrous"], def:4}, toggle:{label:"Auto accept job", def:1},
+  keys:[["Ctrl + Up","Start / pause"],["Ctrl + Down","Panic stop"],["Ctrl + Right / Left","Faster / slower"],["Ctrl + Shift + Left","Calibrate"],["Ctrl + Shift + Up","Show its HUD"],["Ctrl + Shift + Down","Quit the bot"]],
+  res:[["1920x1080","Full HD"],["2560x1440","QHD"],["3440x1440","Ultrawide"]], any:false},
+ {id:"orange", name:"Orange Collector", glyph:"●", sub:"Picking oranges",
+  desc:"You walk and press E. The bot drops every orange in the basket, and after 5 trees takes the job again from the F2 menu.",
+  stats:[["Runtime","rt"],["Oranges","leaves"],["Jobs done","jobs"],["Earned","earn"],["Per hour","ph","jph"]],
+  slider:{label:"Speed", items:["1 Safe","2 Slow","3 Normal","4 Fast","5 Turbo","6 Insane","7 Ludicrous"], def:4}, toggle:{label:"Auto accept job", def:1},
   keys:[["Ctrl + Up","Start / pause"],["Ctrl + Down","Panic stop"],["Ctrl + Right / Left","Faster / slower"],["Ctrl + Shift + Left","Calibrate"],["Ctrl + Shift + Up","Show its HUD"],["Ctrl + Shift + Down","Quit the bot"]],
   res:[["1920x1080","Full HD"],["2560x1440","QHD"],["3440x1440","Ultrawide"]], any:false},
  {id:"cleaner", name:"Window Cleaner", glyph:"▦", sub:"Clean this pane",
@@ -267,7 +273,7 @@ function ico(code){ return '<i class="ic">' + code + '</i>'; }
 
 /* ---------------- build ---------------- */
 function navItem(id, name, glyph, isIcon){
-  var g = isIcon ? '<span class="g ic" style="top:0">' + glyph + '</span>' : '<span class="g sym">' + glyph + '</span>';
+  var g = isIcon ? '<span class="g ic" style="top:0">' + glyph + '</span>' : '<span class="g sym"' + (id == "orange" ? ' style="color:#F08A24"' : '') + '>' + glyph + '</span>';
   return '<div class="it" id="nav_' + id + '" data-act="nav" data-id="' + id + '">' + g + name + '<span class="dot" id="dot_' + id + '"></span></div>';
 }
 
@@ -340,8 +346,9 @@ function settingsPage(){
   h += '<div class="two"><div class="card l"><div class="hd">' + ico("&#xE790;") + 'Accent color</div><div class="sws">';
   for (i = 0; i < ACCENTS.length; i++)
     h += '<span class="sw" id="sw_' + ACCENTS[i][0] + '" title="' + ACCENTS[i][2] + '" data-act="accent" data-a="' + ACCENTS[i][0] + '" data-b="' + ACCENTS[i][1] + '" style="background:#' + ACCENTS[i][0] + '"></span>';
-  h += '</div></div><div class="card"><div class="hd">' + ico("&#xE8EF;") + 'Earnings<span class="note">Weed Collector, per job</span></div>'
-     + '<div class="pr">Pay $<input type="text" id="pr_pay" maxlength="7">Bud<input type="text" id="pr_bud" maxlength="4"></div></div></div>';
+  h += '</div></div><div class="card"><div class="hd">' + ico("&#xE8EF;") + 'Earnings<span class="note">per job</span></div>'
+     + '<div class="pr"><span style="display:inline-block;width:58px">Weed $</span><input type="text" id="pr_pay" maxlength="7">Bud<input type="text" id="pr_bud" maxlength="4"></div>'
+     + '<div class="pr" style="margin-top:6px;padding-bottom:10px"><span style="display:inline-block;width:58px">Orange $</span><input type="text" id="pr_opay" maxlength="7"></div></div></div>';
   return h + '</div>';
 }
 
@@ -369,7 +376,7 @@ function build(){
 
 /* ---------------- pages ---------------- */
 function show(id){
-  var ids = ["weed","cleaner","fishing","afk","ornament","settings"];
+  var ids = ["weed","orange","cleaner","fishing","afk","ornament","settings"];
   for (var i = 0; i < ids.length; i++) {
     $("page_" + ids[i]).className = "page" + (ids[i] == id ? " on" : "");
     $("nav_" + ids[i]).className = "it" + (ids[i] == id ? " on" : "");
@@ -444,8 +451,8 @@ function drawStatsLocal(b){
     else if (key == "tg") v = b.tgOn ? "On" : "Off";
     else if (key == "run") v = s.on == 1 ? "Fishing" : (s.on == 2 ? "Paused" : "Idle");
     else if (key == "state") v = (s.st && s.st.state) ? s.st.state : (s.on ? "-" : "Idle");
-    else if (key == "earn") v = "$" + fmtNum(jobsOf(s) * price().pay);
-    else if (key == "ph") v = s.on && s.rt >= 60 ? "$" + fmtNum(Math.round(jobsOf(s) * price().pay * 3600 / s.rt)) : "-";
+    else if (key == "earn") v = "$" + fmtNum(jobsOf(s) * payOf(b.id));
+    else if (key == "ph") v = s.on && s.rt >= 60 ? "$" + fmtNum(Math.round(jobsOf(s) * payOf(b.id) * 3600 / s.rt)) : "-";
     else v = fmtNum(s.st ? s.st[key] : 0);
     e = $("sv_" + b.id + "_" + key);
     if (e && e.innerHTML != esc(v)) e.innerHTML = esc(v);
@@ -459,7 +466,8 @@ function drawStatsLocal(b){
   }
 }
 function jobsOf(s){ var n = parseInt(s.st ? s.st.jobs : 0, 10); return isNaN(n) ? 0 : n; }
-function price(){ return (S && S.price) ? S.price : {pay:665, bud:5}; }
+function price(){ var p = (S && S.price) ? S.price : {}; return {pay: p.pay || 665, bud: p.bud === undefined ? 5 : p.bud, opay: p.opay || 1425}; }
+function payOf(id){ return id == "weed" ? price().pay : (id == "orange" ? price().opay : 0); }
 
 var LOGGED = null, REM = true;
 function showLogin(on){
@@ -636,11 +644,12 @@ function applyPrice(){
   var p = price();
   if ($("pr_pay").value != String(p.pay)) $("pr_pay").value = p.pay;
   if ($("pr_bud").value != String(p.bud)) $("pr_bud").value = p.bud;
+  if ($("pr_opay").value != String(p.opay)) $("pr_opay").value = p.opay;
 }
 function savePrice(){
-  var a = $("pr_pay").value.replace(/[^0-9]/g, ""), b = $("pr_bud").value.replace(/[^0-9]/g, "");
-  if (a === "" || b === "") { PR_FOCUS = false; applyPrice(); return; }
-  send("price|" + a + "|" + b);
+  var a = $("pr_pay").value.replace(/[^0-9]/g, ""), b = $("pr_bud").value.replace(/[^0-9]/g, ""), o = $("pr_opay").value.replace(/[^0-9]/g, "");
+  if (a === "" || b === "" || o === "") { PR_FOCUS = false; applyPrice(); return; }
+  send("price|" + a + "|" + b + "|" + o);
 }
 
 function apply(){
@@ -858,7 +867,7 @@ noCaret();
   var pu = $("pic_url");
   pu.onkeyup = function(){ $("pic_er").innerHTML = ""; picCheck(); };
   pu.onpaste = function(){ setTimeout(function(){ picCheck(); }, 30); };
-  var ps = [$("pr_pay"), $("pr_bud")];
+  var ps = [$("pr_pay"), $("pr_bud"), $("pr_opay")];
   for (var i = 0; i < ps.length; i++) {
     ps[i].onfocus = function(){ PR_FOCUS = true; };
     ps[i].onblur = function(){ PR_FOCUS = false; savePrice(); };
