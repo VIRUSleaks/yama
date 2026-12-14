@@ -1,11 +1,13 @@
 #Requires AutoHotkey v2.0
 #SingleInstance Force
 Persistent
+#Include *i lib\WebView2\WebView2.ahk       ; Edge view for the Ornament map (optional: YAMA works without it)
+#Warn VarUnset, Off                          ; no warning box if that library is missing
 SetWorkingDir A_ScriptDir
 CoordMode "Mouse", "Screen"
 
 ;==============================================================================
-;   Y A M A  2.6  -  one menu for all your bots
+;   Y A M A  2.7  -  one menu for all your bots
 ;
 ;   Default hotkeys (change them in Settings - they are saved in yama_settings.ini):
 ;   Insert             show / hide this menu
@@ -21,7 +23,7 @@ if !A_IsAdmin {
     ExitApp
 }
 
-YAMA_VERSION := "2.6"
+YAMA_VERSION := "2.7"
 
 ; ---- remote updates --------------------------------------------------------
 ; The folder online that holds version.ini and every YAMA file (GitHub "raw" link).
@@ -54,6 +56,10 @@ BOT_ORDER := ["weed", "orange", "cleaner", "fishing", "afk"]
 optHide  := IniRead(INI, "options", "hide", "1") = "1"
 optMulti := IniRead(INI, "options", "multi", "0") = "1"
 optOverlay := IniRead(INI, "options", "overlay", "1") = "1"
+optMapIn := IniRead(INI, "options", "mapin", "1") = "1"     ; open the Ornament map inside YAMA
+
+; the map view inside YAMA (Edge WebView2), made the first time it is opened
+MAPV := {gui: "", ctl: "", wv: "", nwr: "", on: false, url: "", err: ""}
 
 ; ---- accent color ----
 ACC_A := IniRead(INI, "options", "accent", "965D6E")
@@ -105,7 +111,7 @@ G := Gui("+AlwaysOnTop -Caption +ToolWindow -DPIScale", "YAMA")
 G.BackColor := "121112"
 G.MarginX := 0
 G.MarginY := 0
-AX := G.Add("ActiveX", "x0 y0 w" GW " h" GH, "Shell.Explorer")
+AX := G.Add("ActiveX", "x0 y0 w" GW " h" GH " +0x04000000", "Shell.Explorer")   ; WS_CLIPSIBLINGS: never paints over the map view
 WB := AX.Value
 WB.Silent := true
 G.Show("w" GW " h" GH " Center")
@@ -161,7 +167,7 @@ PollCmd() {
 }
 
 HandleCmd(line) {
-    global optHide, optMulti, optOverlay, USER_NAME, USER_ID, USER_AVATAR, SUMMARY, WIZ_DONE, ORN_CUSTOM
+    global optHide, optMulti, optOverlay, optMapIn, USER_NAME, USER_ID, USER_AVATAR, SUMMARY, WIZ_DONE, ORN_CUSTOM
     p := StrSplit(line, "|")
     c := p[1]
     if (c = "login" && p.Length >= 4) {
@@ -262,6 +268,9 @@ HandleCmd(line) {
         } else if (p[2] = "overlay") {
             optOverlay := !optOverlay
             IniWrite(optOverlay ? 1 : 0, INI, "options", "overlay")
+        } else if (p[2] = "mapin") {
+            optMapIn := !optMapIn
+            IniWrite(optMapIn ? 1 : 0, INI, "options", "mapin")
         } else {
             optMulti := !optMulti
             IniWrite(optMulti ? 1 : 0, INI, "options", "multi")
@@ -273,11 +282,25 @@ HandleCmd(line) {
     } else if (c = "folder") {
         Run('explorer "' A_ScriptDir '\bots"')
     } else if (c = "open") {
-        try Run(OrnUrl())
-        catch
-            MsgBox("Could not open the browser.`n`n" OrnUrl(), "YAMA")
-        if optHide
-            G.Hide()
+        if optMapIn {
+            SetTimer(ShowMap, -10)
+            return
+        }
+        OpenOutside(OrnUrl())
+    } else if (c = "mapclose") {
+        HideMap()
+    } else if (c = "mapback") {
+        try {
+            if MAPV.wv.CanGoBack
+                MAPV.wv.GoBack()
+        }
+    } else if (c = "mapreload") {
+        try MAPV.wv.Reload()
+    } else if (c = "mapext") {
+        u := OrnUrl()
+        try u := MAPV.wv.Source
+        HideMap()
+        OpenOutside(u)
     } else if (c = "copy") {
         A_Clipboard := OrnUrl()
     } else if (c = "exit") {
@@ -354,6 +377,7 @@ PushState() {
             . ',"hkmsg":' Q(HKMSG) ',"hkmsgKey":' Q(HKMSG_KEY)
             . ',"opts":{"hide":' (optHide ? 1 : 0) ',"multi":' (optMulti ? 1 : 0) ',"overlay":' (optOverlay ? 1 : 0) '}'
             . ',"ver":' Q(YAMA_VERSION)
+            . ',"map":{"on":' (MAPV.on ? 1 : 0) ',"inside":' (optMapIn ? 1 : 0) ',"err":' Q(MAPV.err) ',"url":' Q(MAPV.url) '}'
             . ',"orn":{"url":' Q(OrnUrl()) ',"custom":' Q(ORN_CUSTOM) ',"base":' Q(ORN_URL) '}'
             . ',"accent":{"a":' Q(ACC_A) ',"b":' Q(ACC_B) '}'
             . ',"price":{"pay":' PRICE_PAY ',"bud":' PRICE_BUD ',"opay":' PRICE_OPAY '}'
@@ -1052,4 +1076,67 @@ ForgetUser() {
 ; the Ornament Finder link: your own one if you set it, otherwise the one from the update file
 OrnUrl() {
     return (ORN_CUSTOM != "") ? ORN_CUSTOM : ORN_URL
+}
+
+; ------------------------------- Ornament map inside YAMA --------------------
+OpenOutside(url) {
+    try Run(url)
+    catch
+        MsgBox("Could not open the browser.`n`n" url, "YAMA")
+    if optHide
+        G.Hide()
+}
+
+; Shows the map over the whole YAMA window, under a 44 px bar drawn by the menu page.
+; Uses Microsoft Edge WebView2. If that is missing, the map opens in your browser.
+ShowMap() {
+    global MAPV
+    url := OrnUrl()
+    MAPV.on := true
+    MAPV.err := ""
+    PushState()
+    try {
+        if !MAPV.ctl {
+            MAPV.gui := Gui("-Caption +Parent" G.Hwnd " -DPIScale")
+            MAPV.gui.BackColor := "121112"
+            MAPV.gui.Show("x0 y44 w" GW " h" (GH - 44) " NoActivate")
+            dir := EnvGet("LOCALAPPDATA") "\YAMA\WebView2"
+            DirCreate(dir)
+            MAPV.ctl := WebView2.CreateControllerAsync(MAPV.gui.Hwnd, 0, dir).await2(20000)
+            MAPV.wv := MAPV.ctl.CoreWebView2
+            MAPV.nwr := MAPV.wv.NewWindowRequested(MapNewWindow)    ; links that open a new tab stay here
+            MAPV.url := ""
+        } else {
+            MAPV.gui.Show("NoActivate")
+        }
+        ; keep the map above the menu page (HWND_TOP, no resize of what we set)
+        DllCall("SetWindowPos", "Ptr", MAPV.gui.Hwnd, "Ptr", 0, "Int", 0, "Int", 44, "Int", GW, "Int", GH - 44, "UInt", 0x0050)
+        if (MAPV.url != url) {
+            MAPV.wv.Navigate(url)
+            MAPV.url := url
+        }
+    } catch as e {
+        MAPV.on := false
+        MAPV.err := "The map could not open inside YAMA (Microsoft Edge WebView2 is missing or blocked), so it opened in your browser."
+        try MAPV.gui.Hide()
+        MAPV.ctl := ""
+        MAPV.wv := ""
+        PushState()
+        OpenOutside(url)
+        return
+    }
+    PushState()
+}
+
+HideMap() {
+    global MAPV
+    MAPV.on := false
+    try MAPV.gui.Hide()
+    PushState()
+}
+
+MapNewWindow(wv2, arg) {
+    deferral := arg.GetDeferral()
+    arg.NewWindow := wv2
+    deferral.Complete()
 }
