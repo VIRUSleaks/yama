@@ -5,7 +5,7 @@ SetWorkingDir A_ScriptDir
 CoordMode "Mouse", "Screen"
 
 ;==============================================================================
-;   Y A M A  2.3  -  one menu for all your bots
+;   Y A M A  2.4  -  one menu for all your bots
 ;
 ;   Default hotkeys (change them in Settings - they are saved in yama_settings.ini):
 ;   Insert             show / hide this menu
@@ -21,7 +21,7 @@ if !A_IsAdmin {
     ExitApp
 }
 
-YAMA_VERSION := "2.3"
+YAMA_VERSION := "2.4"
 
 ; ---- remote updates --------------------------------------------------------
 ; The folder online that holds version.ini and every YAMA file (GitHub "raw" link).
@@ -43,11 +43,12 @@ NewBot(id, script, hasSlider, hasToggle) {
         , pid: 0, start: 0, prev: Map(), on: 0, rt: 0, st: Map()
         , sel: Integer(IniRead(INI, "prefs", id "_sel", 0)), tgOn: Integer(IniRead(INI, "prefs", id "_tg", -1))}
 }
-NewBot("weed",    "bots\weed_bot.ahk",                     true,  false)
+NewBot("weed",    "bots\weed_bot.ahk",                     true,  true)     ; toggle = auto accept job
+NewBot("orange",  "bots\orange_bot.ahk",                   true,  true)
 NewBot("cleaner", "bots\window_cleaner\WindowCleaner.ahk", true,  false)
 NewBot("fishing", "bots\auto_fishing.ahk",                 false, false)
 NewBot("afk",     "bots\anti_afk.ahk",                     true,  true)
-BOT_ORDER := ["weed", "cleaner", "fishing", "afk"]
+BOT_ORDER := ["weed", "orange", "cleaner", "fishing", "afk"]
 
 optHide  := IniRead(INI, "options", "hide", "1") = "1"
 optMulti := IniRead(INI, "options", "multi", "0") = "1"
@@ -58,8 +59,10 @@ ACC_A := IniRead(INI, "options", "accent", "965D6E")
 ACC_B := IniRead(INI, "options", "accent2", "C98EA0")
 
 ; ---- earnings (Weed Collector, per finished job) ----
-PRICE_PAY := 665
-PRICE_BUD := 5
+PRICE_PAY := 665      ; Weed Collector, $ per job
+PRICE_BUD := 5        ; Weed Collector, marijuana bud per job
+PRICE_OPAY := 1425    ; Orange Collector, $ per job
+PRICE_DEF := Map("weed_pay", 665, "weed_bud", 5, "orange_pay", 1425)
 LoadPrices()
 
 ; ---- first-run wizard, session summary, updates ----
@@ -87,7 +90,7 @@ HKMSG_KEY := ""
 PENDING_LOG := ""
 
 ; status overlay (top left)
-BOT_NAMES := Map("weed", "Weed Collector", "cleaner", "Window Cleaner", "fishing", "Auto Fishing", "afk", "Anti-AFK")
+BOT_NAMES := Map("weed", "Weed Collector", "orange", "Orange Collector", "cleaner", "Window Cleaner", "fishing", "Auto Fishing", "afk", "Anti-AFK")
 OV := ""
 OV_ROWS := []
 
@@ -199,7 +202,7 @@ HandleCmd(line) {
         return
     }
     if (c = "price" && p.Length >= 3) {
-        SetPrices(p[2], p[3])
+        SetPrices(p[2], p[3], p.Length >= 4 ? p[4] : "")
         PushState()
         return
     }
@@ -339,7 +342,7 @@ PushState() {
             . ',"opts":{"hide":' (optHide ? 1 : 0) ',"multi":' (optMulti ? 1 : 0) ',"overlay":' (optOverlay ? 1 : 0) '}'
             . ',"ver":' Q(YAMA_VERSION)
             . ',"accent":{"a":' Q(ACC_A) ',"b":' Q(ACC_B) '}'
-            . ',"price":{"pay":' PRICE_PAY ',"bud":' PRICE_BUD '}'
+            . ',"price":{"pay":' PRICE_PAY ',"bud":' PRICE_BUD ',"opay":' PRICE_OPAY '}'
             . ',"wizard":' (WIZ_DONE ? 0 : 1)
             . ',"summary":' SUMMARY
             . ',"upd":' UpdJson() '}'
@@ -384,9 +387,9 @@ MakeLogs(b, cur) {
     id := b.id
     if (prev.Has("active") && cur.Has("active") && prev["active"] != cur["active"])
         LogPush(id, cur["active"] = "1" ? "Resumed" : "Paused")
-    if (id = "weed") {
+    if (id = "weed" || id = "orange") {
         if (Num(cur, "jobs") > Num(prev, "jobs"))
-            LogPush(id, "Job finished  ·  " Num(cur, "jobs") " done, " Num(cur, "leaves") " leaves")
+            LogPush(id, "Job finished  ·  " Num(cur, "jobs") " done, " Num(cur, "leaves") (id = "weed" ? " leaves" : " oranges"))
         s := cur.Has("state") ? cur["state"] : ""
         if (s != "" && s != "-" && (!prev.Has("state") || prev["state"] != s))
             LogPush(id, "Now: " s)
@@ -627,7 +630,7 @@ BuildOverlay() {
     OV.MarginY := 0
     OV.SetFont("s8 c6E6E70", "Segoe UI")
     OV.Add("Text", "x14 y8 w200 h14 BackgroundTrans", "Y A M A")
-    loop 4 {
+    loop 5 {
         y := 26 + (A_Index - 1) * 42
         r := {}
         OV.SetFont("s10 bold cFFFFFF", "Segoe UI")
@@ -659,6 +662,8 @@ BotInfo(id, st) {
     g(k) => st.Has(k) ? st[k] : 0
     if (id = "weed")
         return "Leaves " FmtN(g("leaves")) "  ·  Jobs " FmtN(g("jobs")) "  ·  $" FmtN(Num(st, "jobs") * PRICE_PAY)
+    if (id = "orange")
+        return "Oranges " FmtN(g("leaves")) "  ·  Jobs " FmtN(g("jobs")) "  ·  $" FmtN(Num(st, "jobs") * PRICE_OPAY)
     if (id = "cleaner")
         return "Panes cleaned " FmtN(g("panes"))
     if (id = "fishing")
@@ -758,33 +763,42 @@ SetAccent(a, b) {
 }
 
 ; ------------------------------- earnings ------------------------------------
-; Your own numbers (Settings) win. Without them, the numbers from the update file, then 665 / 5.
-LoadPrices() {
-    global PRICE_PAY, PRICE_BUD
-    rp := IniRead(INI, "remote", "weed_pay", "665")
-    rb := IniRead(INI, "remote", "weed_bud", "5")
-    p := IniRead(INI, "earn", "weed_pay", rp)
-    b := IniRead(INI, "earn", "weed_bud", rb)
-    PRICE_PAY := IsInteger(p) ? Integer(p) : 665
-    PRICE_BUD := IsInteger(b) ? Integer(b) : 5
+; Your own numbers (Settings) win. Without them, the numbers from the update file, then the defaults.
+PriceOf(key) {
+    r := IniRead(INI, "remote", key, PRICE_DEF[key])
+    v := IniRead(INI, "earn", key, r)
+    return IsInteger(v) ? Integer(v) : PRICE_DEF[key]
 }
 
-SetPrices(p, b) {
-    if !(IsInteger(p) && IsInteger(b))
+LoadPrices() {
+    global PRICE_PAY, PRICE_BUD, PRICE_OPAY
+    PRICE_PAY := PriceOf("weed_pay")
+    PRICE_BUD := PriceOf("weed_bud")
+    PRICE_OPAY := PriceOf("orange_pay")
+}
+
+SetPrice(key, v) {
+    if !IsInteger(v)
         return
-    rp := IniRead(INI, "remote", "weed_pay", "665")
-    rb := IniRead(INI, "remote", "weed_bud", "5")
-    if (Integer(p) = Integer(rp)) {
-        try IniDelete(INI, "earn", "weed_pay")
+    r := IniRead(INI, "remote", key, PRICE_DEF[key])
+    if (Integer(v) = Integer(r)) {
+        try IniDelete(INI, "earn", key)
     } else {
-        IniWrite(Integer(p), INI, "earn", "weed_pay")
+        IniWrite(Integer(v), INI, "earn", key)
     }
-    if (Integer(b) = Integer(rb)) {
-        try IniDelete(INI, "earn", "weed_bud")
-    } else {
-        IniWrite(Integer(b), INI, "earn", "weed_bud")
-    }
+}
+
+SetPrices(p, b, o := "") {
+    SetPrice("weed_pay", p)
+    SetPrice("weed_bud", b)
+    if (o != "")
+        SetPrice("orange_pay", o)
     LoadPrices()
+}
+
+; $ per finished job for a bot (0 = this bot earns nothing we know of)
+PayOf(id) {
+    return (id = "weed") ? PRICE_PAY : ((id = "orange") ? PRICE_OPAY : 0)
 }
 
 ; ------------------------------- session summary -----------------------------
@@ -797,9 +811,11 @@ MakeSummary(b, rt) {
     items := []
     earned := 0
     jobs := Num(st, "jobs")
+    earned := jobs * PayOf(b.id)
     if (b.id = "weed") {
-        earned := jobs * PRICE_PAY
         items.Push(["Jobs done", FmtN(jobs)], ["Leaves", FmtN(Num(st, "leaves"))], ["Marijuana bud", FmtN(jobs * PRICE_BUD)])
+    } else if (b.id = "orange") {
+        items.Push(["Jobs done", FmtN(jobs)], ["Oranges", FmtN(Num(st, "leaves"))])
     } else if (b.id = "cleaner")
         items.Push(["Panes cleaned", FmtN(Num(st, "panes"))])
     else if (b.id = "fishing")
@@ -813,12 +829,12 @@ MakeSummary(b, rt) {
     for it in items
         ij .= (ij = "" ? "" : ",") "[" Q(it[1]) "," Q(it[2]) "]"
     bars := ""
-    if (b.id = "weed") {
+    if (PayOf(b.id) > 0) {
         totals := Map()
         try {
             loop read HISTORY {
                 f := StrSplit(A_LoopReadLine, ",")
-                if (f.Length >= 6 && f[2] = "weed" && IsInteger(f[6]))
+                if (f.Length >= 6 && f[2] = b.id && IsInteger(f[6]))
                     totals[f[1]] := (totals.Has(f[1]) ? totals[f[1]] : 0) + Integer(f[6])
             }
         }
@@ -927,12 +943,11 @@ CheckUpdate(manual) {
         ORN_URL := orn
         IniWrite(orn, INI, "remote", "ornament")
     }
-    rp := IniRead(tmp, "prices", "weed_pay", "")
-    rb := IniRead(tmp, "prices", "weed_bud", "")
-    if IsInteger(rp)
-        IniWrite(rp, INI, "remote", "weed_pay")
-    if IsInteger(rb)
-        IniWrite(rb, INI, "remote", "weed_bud")
+    for key in ["weed_pay", "weed_bud", "orange_pay"] {
+        rv := IniRead(tmp, "prices", key, "")
+        if IsInteger(rv)
+            IniWrite(rv, INI, "remote", key)
+    }
     LoadPrices()
 
     if VerNewer(ver, YAMA_VERSION) {
