@@ -74,6 +74,13 @@ html,body{margin:0;padding:0;width:900px;height:600px;overflow:hidden;background
 .kb.click{cursor:pointer;min-width:120px;text-align:center}
 .kb.click:hover{background:#332C30}
 .kb.cap{background:#965D6E;color:#fff}
+.kr.cmp{height:20px}
+.vseg{position:absolute;right:132px;top:2px}
+.vseg span{padding:3px 16px}
+.vseg.off span{cursor:default}
+.vseg.off span.on{opacity:.75}
+body.rtl .vseg{right:auto;left:132px}
+.kb.bk{min-width:0;cursor:pointer}
 .rr{display:flex;justify-content:space-between;padding:0 12px;height:23px;line-height:23px;font-size:12px}
 .rr .n{color:#fff}
 .rr .d{color:#7A7A7C}
@@ -420,31 +427,34 @@ var BOTS = [
   desc:"You walk and press E. The bot plays the leaf minigame, drops every leaf in the basket and takes the job again from the F2 menu.",
   stats:[["Runtime","rt"],["Leaves","leaves"],["Jobs done","jobs","runp"],["Earned","earn","bud"],["Per hour","ph","jph"]],
   slider:{label:"Speed", items:["1 Safe","2 Slow","3 Normal","4 Fast","5 Turbo","6 Insane","7 Ludicrous"], def:4}, toggle:{label:"Auto accept job", def:1},
-  keys:[["Ctrl + Up","Start / pause"],["Ctrl + Down","Panic stop"],["Ctrl + Right / Left","Faster / slower"],["Ctrl + Shift + Left","Calibrate"],["Ctrl + Shift + Up","Show its HUD"],["Ctrl + Shift + Down","Quit the bot"]],
+  keys:[["run","Start / pause"],["panic","Panic stop"],["faster","Faster"],["slower","Slower"],["grab","Change grab mode"],["calib","Calibrate"],["hud","Show its HUD"],["accept","Take the job now"],["quit","Quit the bot"]],
   res:[["1920x1080","Full HD"],["2560x1440","QHD"],["3440x1440","Ultrawide"]], any:false},
  {id:"orange", name:"Orange Collector", glyph:"●", sub:"Picking oranges",
   desc:"You walk and press E. The bot drops every orange in the basket, and after 5 trees (one paid job) takes the job again from the F2 menu.",
   stats:[["Runtime","rt"],["Oranges","leaves"],["Jobs done","jobs","runt"],["Earned","earn"],["Per hour","ph","jph"]],
   slider:{label:"Speed", items:["1 Safe","2 Slow","3 Normal","4 Fast","5 Turbo","6 Insane","7 Ludicrous"], def:4}, toggle:{label:"Auto accept job", def:1},
-  keys:[["Ctrl + Up","Start / pause"],["Ctrl + Down","Panic stop"],["Ctrl + Right / Left","Faster / slower"],["Ctrl + Shift + Left","Calibrate"],["Ctrl + Shift + Up","Show its HUD"],["Ctrl + Shift + Down","Quit the bot"]],
+  keys:[["run","Start / pause"],["panic","Panic stop"],["faster","Faster"],["slower","Slower"],["grab","Change grab mode"],["calib","Calibrate"],["hud","Show its HUD"],["accept","Take the job now"],["quit","Quit the bot"]],
   res:[["1920x1080","Full HD"],["2560x1440","QHD"],["3440x1440","Ultrawide"]], any:false},
  {id:"cleaner", name:"Window Cleaner", glyph:"▦", sub:"Clean this pane",
   desc:"Finds the clean prompt, presses E on the orange circle and wipes the glass until the pane is done. Red circles are skipped.",
   stats:[["Runtime","rt"],["Panes cleaned","panes"],["Status","state"],["Speed","sl"]],
   slider:{label:"Speed", items:["1 Safe","2 Fast","3 Turbo","4 Insane"], def:3}, toggle:null,
-  keys:[["F1","Start"],["F2","Stop"],["F3","Change speed"],["F4","Wipe once now"],["Esc","Quit the bot"]],
+  keys:[["start","Start"],["stop","Stop"],["speed","Change speed"],["wipe","Wipe once now"],["quit","Quit the bot"]],
   res:[["1920x1080","Full HD"]], any:false},
  {id:"fishing", name:"Auto Fishing", glyph:"≋", sub:"Del Perro Pier",
   desc:"Presses E, clicks fast while the mouse icon is green, stops on red, and takes a short break with a small camera move every few minutes. Works on any screen size.",
   stats:[["Runtime","rt"],["Fish caught","catches"],["Breaks","breaks"],["Click speed","sl"]],
   slider:{label:"Click speed", items:["1 · 200 ms","2 · 150 ms","3 · 120 ms","4 · 95 ms","5 · 75 ms","6 · 60 ms","7 · 48 ms","8 · 38 ms","9 · 30 ms","10 · 22 ms"], def:6}, toggle:null,
-  keys:[["F1","Start / stop"],["F3","Test mode"],["F4","Quit the bot"],["Up / Down","Faster / slower (alone)"]],
-  res:[], any:true, anyNote:"scales to your screen"},
+  keys:[["run","Start / stop"],["test","Test mode"],["quit","Quit the bot"],["=Up / Down","Faster / slower (alone)"]],
+  res:[], any:true, anyNote:"scales to your screen",
+  variants:[["saleh","Saleh"],["normal","Normal"]],
+  vdesc:{saleh:"Presses E, clicks fast while the mouse icon is green, stops on red, and takes a short break with a small camera move every few minutes. Works on any screen size.",
+         normal:"Looks for pictures of the green and red mouse icons, clicks while green, stops on red, and takes a short break with a camera move every few minutes."}},
  {id:"afk", name:"Anti-AFK", glyph:"", icon:true, sub:"Keeps you in the server",
   desc:"Turns the camera a little every few seconds so the server does not kick you for being AFK.",
   stats:[["Runtime","rt"],["Camera moves","moves"],["Interval","sl"],["Right-click","tg"]],
   slider:{label:"Interval", items:["10 sec","20 sec","30 sec","40 sec","50 sec","60 sec"], def:3}, toggle:{label:"Hold right-click", def:1},
-  keys:[["Up","Start"],["Down","Stop"],["PgUp / PgDn","Change interval"],["F6","Show its menu"],["F10","Quit the bot"]],
+  keys:[["start","Start"],["stop","Stop"],["faster","Longer interval"],["slower","Shorter interval"],["menu","Show its menu"],["quit","Quit the bot"]],
   res:[], any:true}
 ];
 var B = {}, CUR = "weed", S = null, prefsDone = false;
@@ -472,7 +482,13 @@ function headHtml(title, sub, badgeId, extra){
 }
 
 function botPage(b){
-  var i, h = '<div class="page" id="page_' + b.id + '">' + headHtml(b.name, b.sub, "badge_" + b.id);
+  var vs = "";
+  if (b.variants) {
+    vs = '<span class="seg vseg" id="vs_' + b.id + '">';
+    for (var v = 0; v < b.variants.length; v++) vs += '<span data-act="fvar" data-v="' + b.variants[v][0] + '">' + b.variants[v][1] + '</span>';
+    vs += '</span>';
+  }
+  var i, h = '<div class="page" id="page_' + b.id + '">' + headHtml(b.name, b.sub, "badge_" + b.id, vs);
   h += '<div class="stats">';
   for (i = 0; i < b.stats.length; i++)
     h += '<div class="st' + (i == b.stats.length - 1 ? ' last' : '') + '"><div class="l">' + b.stats[i][0] + '</div><div class="v' + (b.stats[i][1] == "earn" ? ' g' : '') + '" id="sv_' + b.id + '_' + b.stats[i][1] + '">-</div>'
@@ -490,12 +506,17 @@ function botPage(b){
   h += '<div class="card mt" id="lc_' + b.id + '"><div class="hd">' + ico("&#xE756;") + 'Activity log'
      + '<span class="chip" id="au_' + b.id + '" data-act="auto" data-id="' + b.id + '">' + ico("&#xE73E;") + ' Auto scroll</span></div>'
      + '<div class="lines" id="ln_' + b.id + '"><div id="lt_' + b.id + '"></div>'
-     + '<div class="empty" id="em_' + b.id + '"><div class="a" id="ea_' + b.id + '">Bot is stopped</div><div class="b">' + b.desc + '</div></div></div></div>';
-  h += '<div class="two"><div class="card l"><div class="hd">' + ico("&#xE765;") + 'Hotkeys</div>';
-  for (i = 0; i < b.keys.length; i++)
-    h += '<div class="kr"><span class="kb">' + b.keys[i][0] + '</span><span>' + b.keys[i][1] + '</span></div>';
+     + '<div class="empty" id="em_' + b.id + '"><div class="a" id="ea_' + b.id + '">Bot is stopped</div><div class="b" id="eb_' + b.id + '">' + b.desc + '</div></div></div></div>';
+  h += '<div class="two"><div class="card l"><div class="hd">' + ico("&#xE765;") + 'Hotkeys<span class="note">click a key to change it &nbsp;·&nbsp; <span class="lnk" data-act="bkreset" data-id="' + b.id + '">Reset</span></span></div>';
+  var cmp = b.keys.length > 6 ? ' cmp' : '';
+  for (i = 0; i < b.keys.length; i++) {
+    var k = b.keys[i][0];
+    if (k.charAt(0) == "=") h += '<div class="kr' + cmp + '" id="kf_' + b.id + '"><span class="kb">' + k.substring(1) + '</span><span>' + b.keys[i][1] + '</span></div>';
+    else h += '<div class="kr' + cmp + '"><span class="kb click bk" id="bk_' + b.id + '_' + k + '" data-act="bkey" data-id="' + b.id + '" data-k="' + k + '">-</span><span>' + b.keys[i][1] + '</span></div>';
+  }
   h += '</div><div class="card"><div class="hd">' + ico("&#xE7F4;") + 'Supported resolutions</div>';
-  if (b.any) h += '<div class="rr me"><span class="n">Any resolution</span><span class="d">' + (b.anyNote || "no screen reading") + '</span></div>';
+  if (b.variants) h += '<div id="vr_' + b.id + '"></div>';
+  else if (b.any) h += '<div class="rr me"><span class="n">Any resolution</span><span class="d">' + (b.anyNote || "no screen reading") + '</span></div>';
   for (i = 0; i < b.res.length; i++)
     h += '<div class="rr" id="rr_' + b.id + '_' + b.res[i][0] + '"><span class="n">' + b.res[i][0].replace("x", " x ") + '</span><span class="d">' + b.res[i][1] + '</span></div>';
   h += '<div class="rmsg" id="rm_' + b.id + '"></div></div></div>';
@@ -1086,6 +1107,25 @@ function applyLang(){
   STATS_KEY = "";
 }
 
+var FVAR_DRAWN = "";
+function applyFishVar(v){
+  var b = B["fishing"], seg = $("vs_fishing"), a = seg.getElementsByTagName("span"), run = statusOf("fishing").on;
+  for (var i = 0; i < a.length; i++) a[i].className = (a[i].getAttribute("data-v") == v ? "on" : "");
+  seg.className = "seg vseg" + (run ? " off" : "");
+  seg.title = run ? "Stop the bot to switch" : "";
+  if (FVAR_DRAWN == v + LANG) return;
+  FVAR_DRAWN = v + LANG;
+  b.desc = b.vdesc[v];
+  $("eb_fishing").innerHTML = b.desc;
+  var h;
+  if (v == "normal") h = '<div class="rr me"><span class="n">Picture search</span><span class="d">your screen size</span></div>'
+    + '<div class="rmsg" style="color:#FFB74D;display:block">It looks for small pictures of the icon. If it can\'t see the icon on your screen, use Saleh.</div>';
+  else h = '<div class="rr me"><span class="n">Any resolution</span><span class="d">scales to your screen</span></div>'
+    + '<div class="rmsg" style="color:#5BE38A;display:block">Works at any screen size</div>';
+  $("vr_fishing").innerHTML = h;
+  $("kf_fishing").style.display = (v == "normal") ? "none" : "";     /* the arrows are only in Saleh */
+  $("rm_fishing").innerHTML = "";
+}
 function setTgl(id, on){ var e = $(id); if (e) e.className = "tgl" + (on ? " on" : ""); }
 var STAB = "g";
 function showStab(k){
@@ -1138,7 +1178,8 @@ function apply(){
         }
       }
       var rm = $("rm_" + b.id);
-      if (ok) { rm.style.color = "#5BE38A"; rm.innerHTML = b.any ? "Works at any screen size" : "Your screen is supported"; }
+      if (b.variants) { rm.innerHTML = ""; }                    /* the version card says it */
+      else if (ok) { rm.style.color = "#5BE38A"; rm.innerHTML = b.any ? "Works at any screen size" : "Your screen is supported"; }
       else { rm.style.color = "#FFB74D"; rm.innerHTML = "Your screen (" + S.screen.replace("x", " x ") + ") is not on the list. The bot may not see the game."; }
       b.resDone = true;
       if (b.id == CUR) { fitLog(b); drawLog(b); }
@@ -1151,6 +1192,22 @@ function apply(){
   $("inf_ver").innerHTML = "Version " + esc(S.ver || "");
   applyLang(); applyWiz(); applyUpd(); applyNews(); applySum(); applyPrice(); applyOrn(); applyMap(); applyStats(); applyAuto();
   if (S.dir) $("inf_dir").innerHTML = esc(S.dir);
+  if (S.fishvar) applyFishVar(S.fishvar);
+  if (S.bkeys) {
+    for (i = 0; i < BOTS.length; i++) {
+      b = BOTS[i];
+      var bk = S.bkeys[b.id] || {};
+      for (var q = 0; q < b.keys.length; q++) {
+        var act = b.keys[q][0];
+        if (act.charAt(0) == "=") continue;
+        var full = b.id + "." + act, ke = $("bk_" + b.id + "_" + act), kc = "kb click bk", kt = esc(bk[act] || "-");
+        if (S.capture == full) { kc += " cap"; kt = "Press a key... (Esc)"; }
+        else if (S.hkmsg && S.hkmsgKey == full) { kc += " cap"; kt = esc(S.hkmsg); }
+        if (ke.className != kc) ke.className = kc;
+        if (ke.getAttribute("data-h") != kt) { ke.setAttribute("data-h", kt); ke.innerHTML = kt; }
+      }
+    }
+  }
   if (S.hk) {
     var ks = ["menu","stop","quit"];
     for (i = 0; i < ks.length; i++) {
@@ -1294,6 +1351,9 @@ document.onclick = function(ev){
   else if (a == "tmsave") tmSave();
   else if (a == "lang") send("lang|" + el.getAttribute("data-v"));
   else if (a == "stab") showStab(el.getAttribute("data-v"));
+  else if (a == "bkey") send("rebind|" + id + "." + el.getAttribute("data-k"));
+  else if (a == "bkreset") send("bkeyreset|" + id);
+  else if (a == "fvar") { if (!statusOf("fishing").on) send("fvar|" + el.getAttribute("data-v")); }
   else if (a == "pricereset") send("pricereset");
   else if (a == "newok") { if (S.news) NEWS_SEEN = S.news.id; NEWS_ON = false; $("ov_new").style.display = "none"; send("newok"); }
   else if (a == "ornsave") ornSave();
@@ -1410,6 +1470,13 @@ var AR = {
  "Job finished":"انتهت الوظيفة","Pane cleaned":"تم تنظيف نافذة","Short break with a camera move":"استراحة قصيرة مع تحريك الكاميرا","Camera moved":"تحركت الكاميرا",
  "the game is not in front":"اللعبة ليست في المقدمة","back in the game":"رجعت إلى اللعبة","restarting the bot":"إعادة تشغيل البوت","Stop timer finished":"انتهى مؤقت الإيقاف",
  "Starting":"جارٍ التشغيل","Discord":"ديسكورد",
+ "Picture search":"بحث بالصور","your screen size":"حجم شاشتك","Stop the bot to switch":"أوقف البوت حتى تبدّل النسخة",
+ "It looks for small pictures of the icon. If it can't see the icon on your screen, use Saleh.":"يبحث عن صور صغيرة للأيقونة. إذا لم يرها على شاشتك، استخدم Saleh.",
+ "Looks for pictures of the green and red mouse icons, clicks while green, stops on red, and takes a short break with a camera move every few minutes.":"يبحث عن صور أيقونة الماوس الخضراء والحمراء، ويضغط ما دامت خضراء، ويتوقف عند الأحمر، ويأخذ استراحة قصيرة مع تحريك الكاميرا كل بضع دقائق.",
+ "Faster":"أسرع","Slower":"أبطأ","Change grab mode":"تغيير طريقة السحب","Take the job now":"أخذ الوظيفة الآن",
+ "Longer interval":"فاصل أطول","Shorter interval":"فاصل أقصر","Used by YAMA":"مستخدم في YAMA",
+ "Default keys come back the next time you start the bot":"الأزرار الافتراضية ترجع عند تشغيل البوت في المرة القادمة",
+ "it works the next time you start the bot":"يعمل عند تشغيل البوت في المرة القادمة",
  "General":"عام","Appearance":"المظهر","Account":"الحساب","About":"حول YAMA","WINDOW":"النافذة","BOTS":"البوتات","LANGUAGE":"اللغة","ACCENT COLOR":"لون التمييز",
  "YAMA HOTKEYS":"أزرار YAMA","PAY PER FINISHED JOB":"الأجر لكل وظيفة منتهية","YOUR ACCOUNT":"حسابك",
  "Hide YAMA after starting a bot":"إخفاء YAMA بعد تشغيل بوت","Status box on the screen":"مربع الحالة على الشاشة","Top left, only while a bot runs":"أعلى اليسار، فقط أثناء عمل بوت",
@@ -1438,7 +1505,7 @@ var AR_RE = [
  [/^ Made for other screens: (.*)\.$/, " مصممة لشاشات أخرى: $1."],
  [/^(\d+) sessions?$/, "$1 جلسة"], [/^([\d,]+) jobs?$/, "$1 وظيفة"], [/^([\d,]+) fish$/, "$1 سمكة"], [/^([\d,]+) panes$/, "$1 نافذة"],
  [/^watching (\d+) bots?$/, "يراقب $1 بوت"], [/^stops in (.+)$/, "يتوقف بعد $1"], [/^(\d+) left$/, "$1 متبقية"],
- [/^Stopped at (.+)$/, "توقف عند $1"],
+ [/^Stopped at (.+)$/, "توقف عند $1"], [/^Version: (.+)$/, "النسخة: $1"], [/^New key: (.+)$/, "زر جديد: $1"],
  [/^Press (.+) to bring it back$/, "اضغط $1 لإظهارها"], [/^Same as (.+)$/, "مثل $1"], [/^Version (.+) is ready$/, "الإصدار $1 جاهز"], [/^Version (.+)$/, "الإصدار $1"],
  [/^(\d+) of (\d+) bots fit$/, "$1 من $2 بوتات تناسب شاشتك"],
  [/^(\d+) leaves$/, "$1 ورقة"], [/^(\d+) oranges$/, "$1 برتقالة"], [/^(\d+) jobs? done$/, "$1 وظيفة منجزة"], [/^([\d,]+) total$/, "المجموع $1"],
