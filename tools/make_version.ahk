@@ -22,8 +22,9 @@ if (oldVer = "") {
     }
 }
 orn := FileExist(vfile) ? IniRead(vfile, "yama", "ornament", "") : ""
-pay := FileExist(vfile) ? IniRead(vfile, "prices", "weed_pay", "665") : "665"
+pay := FileExist(vfile) ? IniRead(vfile, "prices", "weed_pay", "1293") : "1293"
 bud := FileExist(vfile) ? IniRead(vfile, "prices", "weed_bud", "5") : "5"
+opay := FileExist(vfile) ? IniRead(vfile, "prices", "orange_pay", "1425") : "1425"
 
 r := InputBox("Current version: " oldVer "`n`nNew version number (for example 2.2):", "YAMA - new version", "w360 h170", NextVer(oldVer))
 if (r.Result != "OK" || Trim(r.Value) = "")
@@ -61,7 +62,7 @@ loop files root "\*", "FR" {
     files.Push(StrReplace(rel, "\", "/"))
 }
 
-out := "[yama]`r`nversion=" ver "`r`nornament=" orn "`r`n`r`n[prices]`r`nweed_pay=" pay "`r`nweed_bud=" bud "`r`n`r`n[notes]`r`n"
+out := "[yama]`r`nversion=" ver "`r`nornament=" orn "`r`n`r`n[prices]`r`nweed_pay=" pay "`r`nweed_bud=" bud "`r`norange_pay=" opay "`r`n`r`n[notes]`r`n"
 for i, n in notes
     if (Trim(n) != "")
         out .= i "=" Trim(n) "`r`n"

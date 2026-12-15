@@ -7,7 +7,7 @@ SetWorkingDir A_ScriptDir
 CoordMode "Mouse", "Screen"
 
 ;==============================================================================
-;   Y A M A  2.7  -  one menu for all your bots
+;   Y A M A  3.0  -  one menu for all your bots
 ;
 ;   Default hotkeys (change them in Settings - they are saved in yama_settings.ini):
 ;   Insert             show / hide this menu
@@ -23,7 +23,7 @@ if !A_IsAdmin {
     ExitApp
 }
 
-YAMA_VERSION := "2.9"
+YAMA_VERSION := "3.0"
 
 ; ---- remote updates --------------------------------------------------------
 ; The folder online that holds version.ini and every YAMA file (GitHub "raw" link).
@@ -44,6 +44,7 @@ BOTS := Map()
 NewBot(id, script, hasSlider, hasToggle) {
     BOTS[id] := {id: id, script: script, sl: hasSlider, tg: hasToggle
         , pid: 0, start: 0, prev: Map(), on: 0, rt: 0, st: Map()
+        , wdSig: "", wdT: 0, ypause: false, lastCnt: 0, lastSel: 0, lastTg: 0, restarting: false
         , sel: Integer(IniRead(INI, "prefs", id "_sel", 0)), tgOn: Integer(IniRead(INI, "prefs", id "_tg", -1))}
 }
 NewBot("weed",    "bots\weed_bot.ahk",                     true,  true)     ; toggle = auto accept job
@@ -83,6 +84,32 @@ SUMMARY := "null"
 SUM_ID := 0
 UPD := {state: "none", ver: "", notes: [], files: [], pct: 0, msg: ""}
 
+; ---- 3.0: language, sounds, safety, Discord alerts, stop timer, statistics ----
+LANG := (IniRead(INI, "options", "lang", "en") = "ar") ? "ar" : "en"
+optSound := IniRead(INI, "options", "sound", "1") = "1"
+optAutoPause := IniRead(INI, "options", "autopause", "1") = "1"
+WATCH_MIN := 5                       ; watchdog: minutes with no progress before a restart (0 = off)
+try WATCH_MIN := Integer(IniRead(INI, "options", "watchmin", "5"))
+if !(WATCH_MIN = 0 || WATCH_MIN = 3 || WATCH_MIN = 5 || WATCH_MIN = 10)
+    WATCH_MIN := 5
+DC := {url: IniRead(INI, "discord", "url", "")
+    , stop: IniRead(INI, "discord", "stop", "1") = "1"
+    , hourly: IniRead(INI, "discord", "hourly", "0") = "1"
+    , timer: IniRead(INI, "discord", "timer", "1") = "1"
+    , msg: "", msgT: 0, reqs: [], lastHour: 0}
+TMR := {mode: IniRead(INI, "timer", "mode", "off"), mins: 120, jobs: 30, at: IniRead(INI, "timer", "at", "04:00")
+    , armed: false, t0: 0, endTs: "", count: 0, left: "", msg: ""}
+try TMR.mins := Integer(IniRead(INI, "timer", "mins", "120"))
+try TMR.jobs := Integer(IniRead(INI, "timer", "jobs", "30"))
+if !(TMR.mode = "off" || TMR.mode = "time" || TMR.mode = "jobs" || TMR.mode = "clock")
+    TMR.mode := "off"
+APAUSE := {on: false, since: 0, back: 0}     ; YAMA paused the bots because the game is not in front
+RESTARTING := 0                              ; bots the watchdog is restarting right now
+NEWS := "null"                               ; "what's new" window after an update
+NEWS_ID := 0
+STATS := "null"                              ; Statistics page
+STATS_RANGE := ""
+
 ; ---- login (only for looks: no checking) ----
 USER_NAME := IniRead(INI, "user", "name", "")
 USER_ID   := IniRead(INI, "user", "id", "")
@@ -104,6 +131,7 @@ PENDING_LOG := ""
 ; status overlay (top left)
 BOT_NAMES := Map("weed", "Weed Collector", "orange", "Orange Collector", "cleaner", "Window Cleaner", "fishing", "Auto Fishing", "afk", "Anti-AFK")
 OV := ""
+OV_HEAD := ""
 OV_ROWS := []
 
 ; ------------------------------- window --------------------------------------
@@ -146,6 +174,9 @@ SetTimer(PollCmd, 30)
 SetTimer(PushState, 500)
 SetTimer(() => CheckUpdate(false), -4000)   ; once, a few seconds after start
 SetTimer(AutoCheck, 1800000)                 ; then every 30 minutes
+SetTimer(SafetyTick, 300)                    ; auto pause, watchdog, stop timer, hourly report
+SetTimer(DiscordReap, 1000)                  ; finishes Discord messages in the background
+ShowLocalNews()
 
 ; ------------------------------- page <-> script -----------------------------
 Doc() {
@@ -173,6 +204,7 @@ PollCmd() {
 
 HandleCmd(line) {
     global optHide, optMulti, optOverlay, optMapIn, USER_NAME, USER_ID, USER_AVATAR, SUMMARY, WIZ_DONE, ORN_CUSTOM
+    global LANG, optSound, optAutoPause, WATCH_MIN, STATS_RANGE, NEWS
     p := StrSplit(line, "|")
     c := p[1]
     if (c = "login" && p.Length >= 4) {
@@ -230,6 +262,12 @@ HandleCmd(line) {
         PushState()
         return
     }
+    if (c = "pricereset") {                 ; back to the prices from the update file
+        try IniDelete(INI, "earn")
+        LoadPrices()
+        PushState()
+        return
+    }
     if (c = "check") {
         SetTimer(() => CheckUpdate(true), -10)
         return
@@ -246,6 +284,82 @@ HandleCmd(line) {
     if (c = "wizdone" || c = "wizagain") {
         WIZ_DONE := (c = "wizdone")
         IniWrite(WIZ_DONE ? 1 : 0, INI, "user", "wizard")
+        if WIZ_DONE
+            IniWrite(YAMA_VERSION, INI, "options", "seenver")   ; a new member does not need "what's new"
+        PushState()
+        return
+    }
+    if (c = "newok") {
+        NEWS := "null"
+        IniWrite(YAMA_VERSION, INI, "options", "seenver")
+        try IniDelete(INI, "whatsnew")
+        try IniDelete(INI, "whatsnew_notes")
+        PushState()
+        return
+    }
+    if (c = "lang" && p.Length >= 2) {
+        LANG := (p[2] = "ar") ? "ar" : "en"
+        IniWrite(LANG, INI, "options", "lang")
+        PushState()
+        return
+    }
+    if (c = "stats") {
+        STATS_RANGE := (p.Length >= 2 && (p[2] = "30" || p[2] = "all")) ? p[2] : "7"
+        BuildStats()
+        PushState()
+        return
+    }
+    if (c = "statsreset") {
+        try FileMove(HISTORY, HISTORY ".bak", 1)          ; kept as a backup, just in case
+        BuildStats()
+        PushState()
+        return
+    }
+    if (c = "dc") {
+        url := Trim(SubStr(line, 4))                       ; everything after "dc|"
+        if (url = "") {
+            DC.url := ""
+            try IniDelete(INI, "discord", "url")
+            DcMsg("")
+        } else if DcValid(url) {
+            DC.url := url
+            IniWrite(url, INI, "discord", "url")
+            DcMsg("saved")
+        } else
+            DcMsg("bad")
+        PushState()
+        return
+    }
+    if (c = "dcopt" && p.Length >= 2 && (p[2] = "stop" || p[2] = "hourly" || p[2] = "timer")) {
+        k := p[2]
+        DC.%k% := !DC.%k%
+        IniWrite(DC.%k% ? 1 : 0, INI, "discord", k)
+        PushState()
+        return
+    }
+    if (c = "dctest") {
+        if (DC.url = "")
+            DcMsg("nourl")
+        else {
+            DcMsg("sending")
+            DcSend("YAMA is connected", "Alerts from YAMA will show up in this channel.", AccentInt(), [], true)
+        }
+        PushState()
+        return
+    }
+    if (c = "watch" && p.Length >= 2 && IsInteger(p[2])) {
+        v := Integer(p[2])
+        if (v = 0 || v = 3 || v = 5 || v = 10) {
+            WATCH_MIN := v
+            IniWrite(v, INI, "options", "watchmin")
+            for id in BOT_ORDER
+                BOTS[id].wdT := A_TickCount
+        }
+        PushState()
+        return
+    }
+    if (c = "timer" && p.Length >= 2) {
+        SetStopTimer(p[2], p.Length >= 3 ? Trim(p[3]) : "")
         PushState()
         return
     }
@@ -276,6 +390,14 @@ HandleCmd(line) {
         } else if (p[2] = "mapin") {
             optMapIn := !optMapIn
             IniWrite(optMapIn ? 1 : 0, INI, "options", "mapin")
+        } else if (p[2] = "autopause") {
+            optAutoPause := !optAutoPause
+            IniWrite(optAutoPause ? 1 : 0, INI, "options", "autopause")
+        } else if (p[2] = "sound") {
+            optSound := !optSound
+            IniWrite(optSound ? 1 : 0, INI, "options", "sound")
+            if optSound
+                YamaSound("start")
         } else {
             optMulti := !optMulti
             IniWrite(optMulti ? 1 : 0, INI, "options", "multi")
@@ -348,8 +470,12 @@ PushState() {
             b := BOTS[id]
             if (b.pid && !ProcessExist(b.pid)) {
                 b.pid := 0
+                b.ypause := false
                 LogPush(id, "The bot closed")
                 MakeSummary(b, b.rt)
+                YamaSound("alert")
+                if DC.stop
+                    DcSend(BOT_NAMES[id] " closed", "The bot stopped by itself after " FmtT(b.rt) ".", 0xFF6B6B, BotFields(b))
             }
             on := 0
             rt := 0
@@ -358,7 +484,7 @@ PushState() {
             if b.pid {
                 st := ReadStats(id)
                 b.st := st
-                on := (st.Has("active") && st["active"] = "0") ? 2 : 1
+                on := (b.ypause || (st.Has("active") && st["active"] = "0")) ? 2 : 1
                 rt := (A_TickCount - b.start) // 1000
                 b.on := on
                 b.rt := rt
@@ -367,7 +493,7 @@ PushState() {
                     if (k != "active")
                         stj .= (stj = "" ? "" : ",") Q(k) ":" Q(v)
             }
-            bj .= (bj = "" ? "" : ",") Q(id) ':{"on":' on ',"rt":' rt ',"st":{' stj '}}'
+            bj .= (bj = "" ? "" : ",") Q(id) ':{"on":' on ',"rt":' rt ',"yp":' (b.ypause ? 1 : 0) ',"st":{' stj '}}'
         }
         pj := ""
         for id in BOT_ORDER {
@@ -394,7 +520,12 @@ PushState() {
             . ',"price":{"pay":' PRICE_PAY ',"bud":' PRICE_BUD ',"opay":' PRICE_OPAY '}'
             . ',"wizard":' (WIZ_DONE ? 0 : 1)
             . ',"summary":' SUMMARY
-            . ',"upd":' UpdJson() '}'
+            . ',"upd":' UpdJson()
+            . ',"lang":' Q(LANG)
+            . ',"auto":' AutoJson()
+            . ',"timer":' TimerJson()
+            . ',"stats":' STATS
+            . ',"news":' NEWS '}'
         UpdateOverlay()
         d := Doc()
         d.getElementById("in").value := js
@@ -466,9 +597,13 @@ IsRunning(b) {
     return b.pid && ProcessExist(b.pid)
 }
 
-StartBot(b, sel, tgOn) {
+StartBot(b, sel, tgOn, restart := false) {
     if IsRunning(b)
         return
+    firstBot := true
+    for id in BOT_ORDER
+        if (BOTS[id] != b && IsRunning(BOTS[id]))
+            firstBot := false
     path := A_ScriptDir "\" b.script
     if !FileExist(path) {
         LogPush(b.id, "Missing file: " b.script)
@@ -498,14 +633,33 @@ StartBot(b, sel, tgOn) {
     b.pid := pid
     b.start := A_TickCount
     b.prev := Map()
+    b.st := Map()
+    b.wdSig := ""
+    b.wdT := A_TickCount
+    b.lastCnt := 0
+    b.ypause := false
+    b.lastSel := sel
+    b.lastTg := tgOn
+    if (firstBot && !RESTARTING)
+        DC.lastHour := A_TickCount
+    TimerArm()
+    if restart {
+        LogPush(b.id, "Bot started again")
+        return
+    }
     LogPush(b.id, "Bot started")
+    YamaSound("start")
     if optHide
         G.Hide()
 }
 
-StopBot(b, quiet := false) {
+StopBot(b, quiet := false, saveOnly := false) {
     if !b.pid
         return
+    if b.ypause {                       ; a paused bot must run again to close properly
+        SuspendProc(b.pid, false)
+        b.ypause := false
+    }
     st := ReadStats(b.id)
     if (st.Count > 0)
         b.st := st
@@ -526,8 +680,12 @@ StopBot(b, quiet := false) {
     DllCall("mouse_event", "UInt", 0x0004, "Int", 0, "Int", 0, "UInt", 0, "UPtr", 0)
     DllCall("mouse_event", "UInt", 0x0010, "Int", 0, "Int", 0, "UInt", 0, "UPtr", 0)
     LogPush(b.id, "Stopped")
-    if !quiet
+    if saveOnly
+        MakeSummary(b, rt, false)
+    else if !quiet {
         MakeSummary(b, rt)
+        YamaSound("stop")
+    }
 }
 
 StopAll() {
@@ -674,13 +832,13 @@ ResetHotkeys() {
 ; and never takes focus. Turn it off in Settings. No green in it, so the weed
 ; bot can never mistake it for a leaf.
 BuildOverlay() {
-    global OV
+    global OV, OV_HEAD
     OV := Gui("+AlwaysOnTop -Caption +ToolWindow +E0x20 +E0x08000000 -DPIScale", "YAMA status")
     OV.BackColor := "121112"
     OV.MarginX := 0
     OV.MarginY := 0
     OV.SetFont("s8 c6E6E70", "Segoe UI")
-    OV.Add("Text", "x14 y8 w200 h14 BackgroundTrans", "Y A M A")
+    OV_HEAD := OV.Add("Text", "x14 y8 w272 h14 BackgroundTrans", "Y A M A")
     loop 5 {
         y := 26 + (A_Index - 1) * 42
         r := {}
@@ -712,15 +870,15 @@ FmtT(sec) {
 BotInfo(id, st) {
     g(k) => st.Has(k) ? st[k] : 0
     if (id = "weed")
-        return "Plant " (st.Has("run") ? st["run"] : "-") "  ·  Jobs " FmtN(g("jobs")) "  ·  $" FmtN(Num(st, "jobs") * PRICE_PAY)
+        return T("Plant") " " (st.Has("run") ? st["run"] : "-") "  ·  " T("Jobs") " " FmtN(g("jobs")) "  ·  $" FmtN(Num(st, "jobs") * PRICE_PAY)
     if (id = "orange")
-        return "Tree " (st.Has("run") ? st["run"] : "-") "  ·  Jobs " FmtN(g("jobs")) "  ·  $" FmtN(Num(st, "jobs") * PRICE_OPAY)
+        return T("Tree") " " (st.Has("run") ? st["run"] : "-") "  ·  " T("Jobs") " " FmtN(g("jobs")) "  ·  $" FmtN(Num(st, "jobs") * PRICE_OPAY)
     if (id = "cleaner")
-        return "Panes cleaned " FmtN(g("panes"))
+        return T("Panes cleaned") " " FmtN(g("panes"))
     if (id = "fishing")
-        return "Fish " FmtN(g("catches")) "   ·   Breaks " FmtN(g("breaks"))
+        return T("Fish") " " FmtN(g("catches")) "   ·   " T("Breaks") " " FmtN(g("breaks"))
     if (id = "afk")
-        return "Camera moves " FmtN(g("moves"))
+        return T("Camera moves") " " FmtN(g("moves"))
     return ""
 }
 
@@ -749,6 +907,13 @@ UpdateOverlay() {
         }
         return
     }
+    hd := "Y A M A"
+    if APAUSE.on
+        hd .= "    ·    " T("paused")
+    else if (TMR.left != "")
+        hd .= "    ·    " T("stops in") " " TMR.left
+    if (OV_HEAD.Text != hd)
+        OV_HEAD.Text := hd
     for i, r in OV_ROWS {
         if (i <= list.Length) {
             b := list[i]
@@ -756,14 +921,14 @@ UpdateOverlay() {
             nm := BOT_NAMES[b.id]
             if (r.name.Text != nm)
                 r.name.Text := nm
-            stt := (paused ? "Paused" : "Running") "  " FmtT(b.rt)
+            stt := T(paused ? "Paused" : "Running") "  " FmtT(b.rt)
             col := paused ? "FFB74D" : ACC_B
             if (r.state.Text != stt || !r.HasOwnProp("col") || r.col != col) {
                 r.state.SetFont("c" col)
                 r.state.Text := stt
                 r.col := col
             }
-            inf := BotInfo(b.id, b.st)
+            inf := b.ypause ? T("Game not in front, waiting for you") : BotInfo(b.id, b.st)
             if (r.info.Text != inf)
                 r.info.Text := inf
             ShowRow(r, true)
@@ -854,7 +1019,7 @@ PayOf(id) {
 
 ; ------------------------------- session summary -----------------------------
 ; Shown in the menu when a bot stops, and saved in yama_history.csv
-MakeSummary(b, rt) {
+MakeSummary(b, rt, show := true) {
     global SUMMARY, SUM_ID
     if (rt < 20)
         return
@@ -874,7 +1039,11 @@ MakeSummary(b, rt) {
     else if (b.id = "afk")
         items.Push(["Camera moves", FmtN(Num(st, "moves"))])
 
-    try FileAppend(FormatTime(, "yyyy-MM-dd") "," b.id "," rt "," jobs "," Num(st, "leaves") "," earned "`n", HISTORY, "UTF-8")
+    try FileAppend(FormatTime(, "yyyy-MM-dd") "," b.id "," rt "," MainCount(b) "," Num(st, "leaves") "," earned "`n", HISTORY, "UTF-8")
+    if (STATS_RANGE != "")
+        BuildStats()
+    if !show
+        return
 
     ij := ""
     for it in items
@@ -1001,6 +1170,8 @@ CheckUpdate(manual) {
     }
     LoadPrices()
 
+    if (ver = YAMA_VERSION && NEWS = "null" && WIZ_DONE && IniRead(INI, "options", "seenver", "") != YAMA_VERSION)
+        SetNews(SectionValues(tmp, "notes"))
     if VerNewer(ver, YAMA_VERSION) {
         UPD.state := "available"
         UPD.ver := ver
@@ -1073,6 +1244,13 @@ DoUpdate() {
         }
     }
     try DirDelete(tmpDir, true)
+    ; remember the notes, so the new version can show "what's new" right away
+    try IniDelete(INI, "whatsnew_notes")
+    try {
+        IniWrite(UPD.ver, INI, "whatsnew", "ver")
+        for i, n in UPD.notes
+            IniWrite(n, INI, "whatsnew_notes", i)
+    }
     Run('"' A_AhkPath '" "' A_ScriptFullPath '"', A_ScriptDir)
     ExitApp
 }
@@ -1195,3 +1373,473 @@ MapNewWindow(wv2, arg) {
     arg.NewWindow := wv2
     deferral.Complete()
 }
+
+
+;==============================================================================
+;   3.0 - sounds, language words, auto pause, watchdog, stop timer,
+;         Discord alerts, statistics and "what's new"
+;==============================================================================
+
+; ------------------------------- sounds --------------------------------------
+; Short Windows sounds (no files needed). Off in Automation -> Safety.
+YamaSound(kind) {
+    if !optSound
+        return
+    static files := Map("start", "Speech On.wav", "stop", "Speech Off.wav", "alert", "Windows Exclamation.wav")
+    f := A_WinDir "\Media\" (files.Has(kind) ? files[kind] : files["alert"])
+    try {
+        if FileExist(f)
+            SoundPlay(f)            ; plays in the background, YAMA does not wait
+        else
+            SoundPlay("*48")
+    }
+}
+
+; ------------------------------- words on the screen box ---------------------
+T(s) {
+    static AR := Map("Running", "يعمل", "Paused", "متوقف مؤقتًا", "paused", "متوقف مؤقتًا"
+        , "Plant", "النبتة", "Tree", "الشجرة", "Jobs", "الوظائف", "Panes cleaned", "النوافذ المنظفة"
+        , "Fish", "السمك", "Breaks", "الاستراحات", "Camera moves", "حركات الكاميرا", "stops in", "يتوقف بعد"
+        , "Game not in front, waiting for you", "اللعبة ليست في المقدمة، بانتظارك", "left", "متبقية")
+    return (LANG = "ar" && AR.Has(s)) ? AR[s] : s
+}
+
+; the number a bot "makes": jobs for the collectors, fish, panes, camera moves
+MainCount(b) {
+    st := b.st
+    if (b.id = "fishing")
+        return Num(st, "catches")
+    if (b.id = "cleaner")
+        return Num(st, "panes")
+    if (b.id = "afk")
+        return Num(st, "moves")
+    return Num(st, "jobs")
+}
+
+; ------------------------------- the safety loop (every 0.3 s) ---------------
+SafetyTick() {
+    running := []
+    for id in BOT_ORDER {
+        b := BOTS[id]
+        if (b.pid && ProcessExist(b.pid))
+            running.Push(b)
+    }
+
+    ; ---- auto pause: the game (GTA V / FiveM window) is not in front ----
+    gw := WinExist("ahk_class grcWindow")
+    front := gw && WinActive("ahk_id " gw)
+    want := optAutoPause && running.Length && gw && !front
+    if want {
+        APAUSE.back := 0
+        if !APAUSE.since
+            APAUSE.since := A_TickCount
+        if (A_TickCount - APAUSE.since > 1200) {
+            list := []
+            for b in running
+                if !b.ypause
+                    list.Push(b)
+            if list.Length
+                PauseBots(list)
+        }
+    } else {
+        APAUSE.since := 0
+        if APAUSE.on {
+            if (!optAutoPause || !running.Length)
+                ResumeBots()
+            else {
+                if !APAUSE.back
+                    APAUSE.back := A_TickCount
+                if (A_TickCount - APAUSE.back > 400)
+                    ResumeBots()
+            }
+        }
+    }
+
+    ; ---- watchdog: no progress for WATCH_MIN minutes -> restart that bot ----
+    if (WATCH_MIN > 0) {
+        for b in running {
+            if (b.id = "afk" || b.restarting)
+                continue
+            st := b.st
+            sig := Num(st, "leaves") "/" Num(st, "trees") "/" Num(st, "jobs") "/" Num(st, "catches") "/" Num(st, "panes") "/" Num(st, "breaks")
+            if (sig != b.wdSig || b.on != 1 || b.ypause) {
+                b.wdSig := sig
+                b.wdT := A_TickCount
+                continue
+            }
+            if (A_TickCount - b.wdT > WATCH_MIN * 60000)
+                WatchRestart(b)
+        }
+    }
+
+    TimerTick(running)
+
+    ; ---- Discord: report every hour while bots run ----
+    if (DC.hourly && DC.url != "" && running.Length && DC.lastHour && A_TickCount - DC.lastHour >= 3600000) {
+        DC.lastHour := A_TickCount
+        f := []
+        for b in running
+            f.Push([BOT_NAMES[b.id], BotLine(b)])
+        DcSend("Hourly report", running.Length (running.Length = 1 ? " bot is" : " bots are") " running.", AccentInt(), f)
+    }
+}
+
+; ---- pausing a bot = freezing its process; nothing it does can reach the screen ----
+SuspendProc(pid, suspend) {
+    h := DllCall("OpenProcess", "UInt", 0x0800, "Int", 0, "UInt", pid, "Ptr")    ; PROCESS_SUSPEND_RESUME
+    if !h
+        return false
+    r := DllCall("ntdll\" (suspend ? "NtSuspendProcess" : "NtResumeProcess"), "Ptr", h, "Int")
+    DllCall("CloseHandle", "Ptr", h)
+    return r >= 0
+}
+
+; never leave a mouse button or a game key held down while the bots are frozen
+ReleaseInput() {
+    DllCall("mouse_event", "UInt", 0x0004, "Int", 0, "Int", 0, "UInt", 0, "UPtr", 0)
+    DllCall("mouse_event", "UInt", 0x0010, "Int", 0, "Int", 0, "UInt", 0, "UPtr", 0)
+    for k in ["w", "a", "s", "d", "e", "LShift"]
+        if GetKeyState(k)
+            try Send("{" k " up}")
+}
+
+PauseBots(list) {
+    ReleaseInput()
+    for b in list {
+        if SuspendProc(b.pid, true) {
+            b.ypause := true
+            LogPush(b.id, "Paused  ·  the game is not in front")
+        }
+    }
+    APAUSE.on := true
+    ReleaseInput()
+    PushState()
+}
+
+ResumeBots() {
+    for id in BOT_ORDER {
+        b := BOTS[id]
+        if b.ypause {
+            if b.pid
+                SuspendProc(b.pid, false)
+            b.ypause := false
+            b.wdT := A_TickCount
+            LogPush(id, "Resumed  ·  back in the game")
+        }
+    }
+    APAUSE.on := false
+    APAUSE.back := 0
+    APAUSE.since := 0
+    PushState()
+}
+
+WatchRestart(b) {
+    global RESTARTING
+    sel := b.lastSel, tg := b.lastTg
+    LogPush(b.id, "No progress for " WATCH_MIN " min  ·  restarting the bot")
+    YamaSound("alert")
+    if DC.stop
+        DcSend(BOT_NAMES[b.id] " was stuck", "No progress for " WATCH_MIN " minutes, so YAMA restarted it.", 0xFFB74D, BotFields(b))
+    b.restarting := true
+    RESTARTING += 1
+    StopBot(b, true, true)
+    SetTimer(() => WatchStartAgain(b, sel, tg), -1500)
+}
+
+WatchStartAgain(b, sel, tg) {
+    global RESTARTING
+    StartBot(b, sel, tg, true)
+    b.restarting := false
+    RESTARTING := Max(0, RESTARTING - 1)
+    PushState()
+}
+
+; ------------------------------- stop timer ----------------------------------
+; Off, after some time, after some jobs (fish / panes for those bots) or at a clock time.
+SetStopTimer(mode, val) {
+    if !(mode = "off" || mode = "time" || mode = "jobs" || mode = "clock")
+        return
+    if (mode = "time" && IsInteger(val) && Integer(val) >= 1 && Integer(val) <= 1440)
+        TMR.mins := Integer(val)
+    if (mode = "jobs" && IsInteger(val) && Integer(val) >= 1 && Integer(val) <= 100000)
+        TMR.jobs := Integer(val)
+    if (mode = "clock" && RegExMatch(val, "^([01]?\d|2[0-3]):([0-5]\d)$", &m))
+        TMR.at := Format("{:02}:{:02}", Integer(m[1]), Integer(m[2]))
+    TMR.mode := mode
+    IniWrite(mode, INI, "timer", "mode")
+    IniWrite(TMR.mins, INI, "timer", "mins")
+    IniWrite(TMR.jobs, INI, "timer", "jobs")
+    IniWrite(TMR.at, INI, "timer", "at")
+    TMR.armed := false
+    TMR.left := ""
+    TMR.msg := ""
+    for id in BOT_ORDER
+        if IsRunning(BOTS[id])
+            return TimerArm()
+}
+
+TimerArm() {
+    if (TMR.mode = "off" || TMR.armed)
+        return
+    TMR.armed := true
+    TMR.t0 := A_TickCount
+    TMR.count := 0
+    TMR.msg := ""
+    for id in BOT_ORDER
+        BOTS[id].lastCnt := MainCount(BOTS[id])
+    if (TMR.mode = "clock") {
+        hm := StrSplit(TMR.at, ":")
+        ts := FormatTime(, "yyyyMMdd") Format("{:02}{:02}00", Integer(hm[1]), Integer(hm[2]))
+        if (DateDiff(ts, A_Now, "Seconds") <= 0)
+            ts := DateAdd(ts, 1, "Days")
+        TMR.endTs := ts
+    }
+}
+
+TimerTick(running) {
+    if !TMR.armed {
+        TMR.left := ""
+        return
+    }
+    if (!running.Length && !RESTARTING) {
+        TMR.armed := false
+        TMR.left := ""
+        return
+    }
+    for b in running {
+        c := MainCount(b)
+        if (c > b.lastCnt)
+            TMR.count += c - b.lastCnt
+        b.lastCnt := c
+    }
+    done := false
+    if (TMR.mode = "time") {
+        left := TMR.mins * 60 - (A_TickCount - TMR.t0) // 1000
+        done := left <= 0
+        TMR.left := FmtT(Max(0, left))
+    } else if (TMR.mode = "jobs") {
+        left := TMR.jobs - TMR.count
+        done := left <= 0
+        TMR.left := Max(0, left) " " T("left")
+    } else if (TMR.mode = "clock") {
+        left := DateDiff(TMR.endTs, A_Now, "Seconds")
+        done := left <= 0
+        TMR.left := FmtT(Max(0, left))
+    }
+    if done
+        TimerFire(running)
+}
+
+TimerFire(running) {
+    TMR.armed := false
+    TMR.left := ""
+    TMR.msg := "Stopped at " FormatTime(, "HH:mm")
+    f := []
+    for b in running {
+        LogPush(b.id, "Stop timer finished")
+        f.Push([BOT_NAMES[b.id], BotLine(b)])
+    }
+    YamaSound("alert")
+    if DC.timer
+        DcSend("Stop timer finished", "YAMA stopped every bot at " FormatTime(, "HH:mm") ".", AccentInt(), f)
+    StopAll()
+}
+
+TimerJson() {
+    return '{"mode":' Q(TMR.mode) ',"mins":' TMR.mins ',"jobs":' TMR.jobs ',"at":' Q(TMR.at)
+        . ',"armed":' (TMR.armed ? 1 : 0) ',"left":' Q(TMR.left) ',"msg":' Q(TMR.msg) '}'
+}
+
+AutoJson() {
+    watching := 0
+    for id in BOT_ORDER
+        if (id != "afk" && BOTS[id].pid)
+            watching++
+    return '{"dc":{"url":' Q(DC.url) ',"stop":' (DC.stop ? 1 : 0) ',"hourly":' (DC.hourly ? 1 : 0) ',"timer":' (DC.timer ? 1 : 0) ',"msg":' Q(DC.msg) '}'
+        . ',"watch":' WATCH_MIN ',"watching":' watching ',"apause":' (optAutoPause ? 1 : 0) ',"sound":' (optSound ? 1 : 0)
+        . ',"paused":' (APAUSE.on ? 1 : 0) ',"game":' (WinExist("ahk_class grcWindow") ? 1 : 0) '}'
+}
+
+; ------------------------------- Discord alerts ------------------------------
+; Each member pastes a webhook link from their own Discord server (Server settings ->
+; Integrations -> Webhooks). YAMA posts a small card there. Nothing goes anywhere else.
+DcValid(u) {
+    return RegExMatch(u, "i)^https://(?:(?:ptb|canary)\.)?discord(?:app)?\.com/api/webhooks/\d+/[\w-]+/?$")
+}
+
+AccentInt() {
+    v := 0x965D6E
+    try v := Integer("0x" ACC_A)
+    return v
+}
+
+BotLine(b) {
+    st := b.st, rt := FmtT((A_TickCount - b.start) // 1000)
+    if (b.id = "weed" || b.id = "orange")
+        return Num(st, "jobs") " jobs  ·  $" FmtN(Num(st, "jobs") * PayOf(b.id)) "  ·  " rt
+    if (b.id = "fishing")
+        return Num(st, "catches") " fish  ·  " rt
+    if (b.id = "cleaner")
+        return Num(st, "panes") " panes  ·  " rt
+    return Num(st, "moves") " camera moves  ·  " rt
+}
+
+BotFields(b) {
+    return [["Bot", BOT_NAMES[b.id]], ["This session", BotLine(b)]]
+}
+
+DcMsg(m) {
+    DC.msg := m
+    DC.msgT := A_TickCount
+}
+
+DcSend(title, desc, color, fields := "", test := false) {
+    if (DC.url = "")
+        return false
+    fj := ""
+    if IsObject(fields)
+        for it in fields
+            fj .= (fj = "" ? "" : ",") '{"name":' Q(it[1]) ',"value":' Q(it[2]) ',"inline":true}'
+    ts := FormatTime(A_NowUTC, "yyyy-MM-dd") "T" FormatTime(A_NowUTC, "HH:mm:ss") ".000Z"
+    who := (USER_NAME != "") ? USER_NAME " (ID " USER_ID ")" : "YAMA"
+    body := '{"username":"YAMA","embeds":[{"title":' Q(title) ',"description":' Q(desc) ',"color":' color
+        . ',"fields":[' fj '],"footer":{"text":' Q(who "  ·  YAMA v" YAMA_VERSION) '},"timestamp":' Q(ts) '}]}'
+    try {
+        r := ComObject("WinHttp.WinHttpRequest.5.1")
+        r.Open("POST", DC.url, true)                 ; true = in the background, YAMA does not wait
+        r.SetRequestHeader("Content-Type", "application/json; charset=utf-8")
+        r.Send(body)
+        DC.reqs.Push({r: r, t: A_TickCount, test: test})
+        return true
+    } catch {
+        if test
+            DcMsg("fail")
+        return false
+    }
+}
+
+; checks the messages sent in the background; the test message reports if Discord took it
+DiscordReap() {
+    changed := false
+    keep := []
+    for e in DC.reqs {
+        done := false, ok := false
+        try {
+            if e.r.WaitForResponse(0) {
+                done := true
+                ok := (e.r.Status >= 200 && e.r.Status < 300)
+            }
+        } catch
+            done := true
+        if (!done && A_TickCount - e.t > 15000)
+            done := true
+        if done {
+            if e.test {
+                DcMsg(ok ? "ok" : "fail")
+                changed := true
+            }
+        } else
+            keep.Push(e)
+    }
+    DC.reqs := keep
+    if (DC.msg != "" && DC.msg != "sending" && A_TickCount - DC.msgT > 6000) {
+        DC.msg := ""
+        changed := true
+    }
+    if changed
+        PushState()
+}
+
+; ------------------------------- statistics ----------------------------------
+; Built from yama_history.csv: date, bot, seconds, count, leaves, $ earned
+BuildStats() {
+    global STATS
+    r := (STATS_RANGE = "") ? "7" : STATS_RANGE
+    days := (r = "30") ? 30 : ((r = "all") ? 0 : 7)
+    cutoff := days ? FormatTime(DateAdd(A_Now, -(days - 1), "Days"), "yyyy-MM-dd") : ""
+    total := 0, rtAll := 0, rtPay := 0, sessions := 0
+    perDay := Map()
+    bots := Map()
+    try {
+        loop read HISTORY {
+            f := StrSplit(A_LoopReadLine, ",")
+            if (f.Length < 6 || !IsInteger(f[3]))
+                continue
+            d := f[1]
+            if (cutoff != "" && StrCompare(d, cutoff) < 0)
+                continue
+            id := f[2]
+            if !BOT_NAMES.Has(id)
+                continue
+            rt := Integer(f[3])
+            cnt := IsInteger(f[4]) ? Integer(f[4]) : 0
+            earned := IsInteger(f[6]) ? Integer(f[6]) : 0
+            sessions++
+            total += earned
+            rtAll += rt
+            if (PayOf(id) > 0)
+                rtPay += rt
+            perDay[d] := (perDay.Has(d) ? perDay[d] : 0) + earned
+            if !bots.Has(id)
+                bots[id] := {e: 0, c: 0, rt: 0, n: 0}
+            bo := bots[id]
+            bo.e += earned
+            bo.c += cnt
+            bo.rt += rt
+            bo.n += 1
+        }
+    }
+    best := 0, bestD := ""
+    for d, v in perDay
+        if (v > best) {
+            best := v
+            bestD := d
+        }
+    nb := days ? days : 30
+    bars := ""
+    loop nb {
+        i := nb - A_Index
+        dt := DateAdd(A_Now, -i, "Days")
+        k := FormatTime(dt, "yyyy-MM-dd")
+        lbl := (i = 0) ? "Today" : (nb <= 7 ? FormatTime(dt, "ddd") : FormatTime(dt, "d/M"))
+        bars .= (bars = "" ? "" : ",") "[" Q(lbl) "," (perDay.Has(k) ? perDay[k] : 0) "]"
+    }
+    bj := ""
+    for id in BOT_ORDER {
+        if !bots.Has(id)
+            continue
+        bo := bots[id]
+        bj .= (bj = "" ? "" : ",") '{"id":' Q(id) ',"name":' Q(BOT_NAMES[id]) ',"e":' bo.e ',"c":' bo.c ',"rt":' bo.rt ',"n":' bo.n '}'
+    }
+    ph := (rtPay >= 60) ? Round(total * 3600 / rtPay) : 0
+    bestLbl := ""
+    if (bestD != "")
+        try bestLbl := FormatTime(StrReplace(bestD, "-") "000000", "ddd d MMM")
+    STATS := '{"range":' Q(r) ',"total":' total ',"ph":' ph ',"rt":' rtAll ',"best":' best ',"bestDay":' Q(bestLbl)
+        . ',"sessions":' sessions ',"bars":[' bars '],"bots":[' bj ']}'
+}
+
+; ------------------------------- what's new ----------------------------------
+SetNews(notes) {
+    global NEWS, NEWS_ID
+    nj := ""
+    for n in notes
+        nj .= (nj = "" ? "" : ",") Q(n)
+    NEWS_ID += 1
+    NEWS := '{"id":' NEWS_ID ',"ver":' Q(YAMA_VERSION) ',"notes":[' nj ']}'
+}
+
+; right after an update: the notes were saved before YAMA restarted
+ShowLocalNews() {
+    seen := IniRead(INI, "options", "seenver", "")
+    if (seen = YAMA_VERSION)
+        return
+    if !WIZ_DONE {                         ; a brand new member gets the setup guide instead
+        IniWrite(YAMA_VERSION, INI, "options", "seenver")
+        return
+    }
+    if (IniRead(INI, "whatsnew", "ver", "") = YAMA_VERSION)
+        SetNews(SectionValues(INI, "whatsnew_notes"))
+    ; otherwise the notes come from the update check a few seconds after start
+}
+
