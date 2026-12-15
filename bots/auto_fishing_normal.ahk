@@ -117,7 +117,7 @@ MainLoop() {
 }
 
 RunLoop() {
-    global running, nextBreak, breakCount
+    global running, nextBreak, breakCount, catchCount
     breakCount := 0
     nextBreak := A_TickCount + Random(BREAK_MIN, BREAK_MAX)
     while running {
