@@ -15,7 +15,7 @@ Ctrl+Shift+Del    stop every bot and quit Yama
 
 New in 2.1
 - Earnings: Weed Collector shows money earned and money per hour
-  ($665 and 5 marijuana bud per job - change it in Settings).
+  ($1,293 and 5 marijuana bud per job of 5 plants - change it in Settings).
 - A summary when a bot stops, with your last 7 days.
 - Accent colors in Settings.
 - A setup guide the first time (run it again from Settings).

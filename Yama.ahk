@@ -51,6 +51,8 @@ NewBot("weed",    "bots\weed_bot.ahk",                     true,  true)     ; to
 NewBot("orange",  "bots\orange_bot.ahk",                   true,  true)
 NewBot("cleaner", "bots\window_cleaner\WindowCleaner.ahk", true,  false)
 NewBot("fishing", "bots\auto_fishing.ahk",                 true,  false)    ; slider = click speed
+; Auto Fishing has two versions: Saleh (bots\auto_fishing.ahk) and Normal (bots\auto_fishing_normal.ahk)
+FISH_VARIANT := (IniRead(INI, "prefs", "fishing_variant", "saleh") = "normal") ? "normal" : "saleh"
 NewBot("afk",     "bots\anti_afk.ahk",                     true,  true)
 BOT_ORDER := ["weed", "orange", "cleaner", "fishing", "afk"]
 
@@ -122,6 +124,13 @@ HK_FN  := Map("menu", (*) => ToggleMenu(), "stop", (*) => StopAll(), "quit", (*)
 HK := Map()
 for k in HK_ORDER
     HK[k] := IniRead(INI, "hotkeys", k, HK_DEF[k])
+; ---- each bot's own hotkeys (change them on the bot's page; the bot gets them when it starts) ----
+COLLECTOR_KEYS := [["run", "^Up"], ["panic", "^Down"], ["faster", "^Right"], ["slower", "^Left"], ["grab", "^+Right"]
+    , ["calib", "^+Left"], ["hud", "^+Up"], ["quit", "^+Down"], ["accept", "^+Enter"]]
+BOT_KEYS := Map("weed", COLLECTOR_KEYS, "orange", COLLECTOR_KEYS
+    , "cleaner", [["start", "F1"], ["stop", "F2"], ["speed", "F3"], ["wipe", "F4"], ["quit", "Esc"]]
+    , "fishing", [["run", "F1"], ["test", "F3"], ["quit", "F4"]]
+    , "afk", [["start", "Up"], ["stop", "Down"], ["faster", "PgUp"], ["slower", "PgDn"], ["menu", "F6"], ["quit", "F10"]])
 CAPTURE := ""
 HKMSG := ""
 HKMSG_KEY := ""
@@ -204,7 +213,7 @@ PollCmd() {
 
 HandleCmd(line) {
     global optHide, optMulti, optOverlay, optMapIn, USER_NAME, USER_ID, USER_AVATAR, SUMMARY, WIZ_DONE, ORN_CUSTOM
-    global LANG, optSound, optAutoPause, WATCH_MIN, STATS_RANGE, NEWS
+    global LANG, optSound, optAutoPause, WATCH_MIN, STATS_RANGE, NEWS, FISH_VARIANT
     p := StrSplit(line, "|")
     c := p[1]
     if (c = "login" && p.Length >= 4) {
@@ -259,6 +268,15 @@ HandleCmd(line) {
     }
     if (c = "price" && p.Length >= 3) {
         SetPrices(p[2], p[3], p.Length >= 4 ? p[4] : "")
+        PushState()
+        return
+    }
+    if (c = "fvar" && p.Length >= 2 && (p[2] = "saleh" || p[2] = "normal")) {
+        if (!IsRunning(BOTS["fishing"]) && FISH_VARIANT != p[2]) {     ; change it only while the bot is stopped
+            FISH_VARIANT := p[2]
+            IniWrite(FISH_VARIANT, INI, "prefs", "fishing_variant")
+            LogPush("fishing", "Version: " (FISH_VARIANT = "normal" ? "Normal" : "Saleh"))
+        }
         PushState()
         return
     }
@@ -402,8 +420,13 @@ HandleCmd(line) {
             optMulti := !optMulti
             IniWrite(optMulti ? 1 : 0, INI, "options", "multi")
         }
-    } else if (c = "rebind" && p.Length >= 2 && HK.Has(p[2])) {
+    } else if (c = "rebind" && p.Length >= 2 && (HK.Has(p[2]) || IsBotKey(p[2]))) {
         Rebind(p[2])
+    } else if (c = "bkeyreset" && p.Length >= 2 && BOT_KEYS.Has(p[2])) {
+        for d in BOT_KEYS[p[2]]
+            try IniDelete(INI, "botkeys", p[2] "." d[1])
+        if IsRunning(BOTS[p[2]])
+            LogPush(p[2], "Default keys come back the next time you start the bot")
     } else if (c = "resethk") {
         ResetHotkeys()
     } else if (c = "folder") {
@@ -503,6 +526,13 @@ PushState() {
         hj := ""
         for k in HK_ORDER
             hj .= (hj = "" ? "" : ",") Q(k) ":" Q(HkName(HK[k]))
+        kj := ""
+        for id in BOT_ORDER {
+            one := ""
+            for d in BOT_KEYS[id]
+                one .= (one = "" ? "" : ",") Q(d[1]) ":" Q(HkName(BotKey(id, d[1])))
+            kj .= (kj = "" ? "" : ",") Q(id) ":{" one "}"
+        }
         uj := (USER_NAME = "") ? "null" : '{"name":' Q(USER_NAME) ',"id":' Q(USER_ID) ',"avatar":' Q(USER_AVATAR) '}'
         js := '{"screen":' Q(A_ScreenWidth "x" A_ScreenHeight)
             . ',"user":' uj
@@ -510,6 +540,8 @@ PushState() {
             . ',"bots":{' bj '}'
             . ',"prefs":{' pj '}'
             . ',"hk":{' hj '}'
+            . ',"bkeys":{' kj '}'
+            . ',"fishvar":' Q(FISH_VARIANT)
             . ',"capture":' Q(CAPTURE)
             . ',"hkmsg":' Q(HKMSG) ',"hkmsgKey":' Q(HKMSG_KEY)
             . ',"opts":{"hide":' (optHide ? 1 : 0) ',"multi":' (optMulti ? 1 : 0) ',"overlay":' (optOverlay ? 1 : 0) '}'
@@ -565,8 +597,10 @@ MakeLogs(b, cur) {
     if (prev.Count = 0)
         return
     id := b.id
-    if (prev.Has("active") && cur.Has("active") && prev["active"] != cur["active"])
+    if (prev.Has("active") && cur.Has("active") && prev["active"] != cur["active"]) {
         LogPush(id, cur["active"] = "1" ? "Resumed" : "Paused")
+        YamaSound(cur["active"] = "1" ? "start" : "stop")      ; the bot's own key: YAMA makes the only sound
+    }
     if (id = "weed" || id = "orange") {
         if (Num(cur, "trees") > Num(prev, "trees"))
             LogPush(id, (id = "weed" ? "Plant done  ·  " : "Tree done  ·  ") (cur.Has("run") ? cur["run"] : "") "  ·  " Num(cur, "leaves") (id = "weed" ? " leaves" : " oranges"))
@@ -604,7 +638,7 @@ StartBot(b, sel, tgOn, restart := false) {
     for id in BOT_ORDER
         if (BOTS[id] != b && IsRunning(BOTS[id]))
             firstBot := false
-    path := A_ScriptDir "\" b.script
+    path := A_ScriptDir "\" ((b.id = "fishing" && FISH_VARIANT = "normal") ? "bots\auto_fishing_normal.ahk" : b.script)
     if !FileExist(path) {
         LogPush(b.id, "Missing file: " b.script)
         return
@@ -622,6 +656,7 @@ StartBot(b, sel, tgOn, restart := false) {
     if b.tg
         a .= " " tgOn
     try FileDelete(A_Temp "\yama_stats_" b.id ".txt")
+    WriteBotKeys(b.id)
     SplitPath(path, , &dir)
     pid := 0
     try {
@@ -647,7 +682,7 @@ StartBot(b, sel, tgOn, restart := false) {
         LogPush(b.id, "Bot started again")
         return
     }
-    LogPush(b.id, "Bot started")
+    LogPush(b.id, (b.id = "fishing") ? "Bot started  ·  " (FISH_VARIANT = "normal" ? "Normal" : "Saleh") : "Bot started")
     YamaSound("start")
     if optHide
         G.Hide()
@@ -793,7 +828,27 @@ Rebind(key) {
     }
 
     problem := ""
-    if (newH != "") {
+    if (newH != "" && IsBotKey(key)) {
+        pr := StrSplit(key, ".")
+        for d in BOT_KEYS[pr[1]]
+            if (d[1] != pr[2] && BotKey(pr[1], d[1]) = newH)
+                problem := "Already used"
+        for k in HK_ORDER
+            if (HK[k] = newH)
+                problem := "Used by YAMA"
+        if (problem = "") {
+            ok := true
+            try Hotkey(newH, (*) => 0, "Off")       ; is it a key AutoHotkey can use?
+            catch
+                ok := false
+            if ok {
+                IniWrite(newH, INI, "botkeys", key)
+                if IsRunning(BOTS[pr[1]])
+                    LogPush(pr[1], "New key: " HkName(newH) "  ·  it works the next time you start the bot")
+            } else
+                problem := "Can't use that key"
+        }
+    } else if (newH != "") {
         for k in HK_ORDER
             if (k != key && HK[k] = newH)
                 problem := "Already used"
@@ -1841,5 +1896,35 @@ ShowLocalNews() {
     if (IniRead(INI, "whatsnew", "ver", "") = YAMA_VERSION)
         SetNews(SectionValues(INI, "whatsnew_notes"))
     ; otherwise the notes come from the update check a few seconds after start
+}
+
+; ------------------------------- each bot's hotkeys --------------------------
+IsBotKey(k) {
+    p := StrSplit(k, ".")
+    if (p.Length != 2 || !BOT_KEYS.Has(p[1]))
+        return false
+    for d in BOT_KEYS[p[1]]
+        if (d[1] = p[2])
+            return true
+    return false
+}
+
+BotKey(id, act) {
+    def := ""
+    for d in BOT_KEYS[id]
+        if (d[1] = act)
+            def := d[2]
+    v := IniRead(INI, "botkeys", id "." act, def)
+    return (v = "") ? def : v
+}
+
+; the bot reads this file when it starts (only when YAMA starts it)
+WriteBotKeys(id) {
+    try {
+        f := FileOpen(A_Temp "\yama_keys_" id ".txt", "w", "UTF-8")
+        for d in BOT_KEYS[id]
+            f.Write(d[1] "=" BotKey(id, d[1]) "`n")
+        f.Close()
+    }
 }
 
