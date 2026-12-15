@@ -65,11 +65,11 @@ keysTxt := myGui.Add("Text", "xm y+6 w230"
 keysTxt.SetFont("s9 cAAAAAA")
 
 myGui.Show("x10 y10 AutoSize NoActivate")
+WinSetTransparent(235, myGui)   ; before hiding: a hidden window can not be changed
 if YAMA_MODE {
     myGui.Hide()                  ; F6 still shows it
     MenuVisible := false
 }
-WinSetTransparent(235, myGui)
 
 ; Drag the menu with the left mouse button
 OnMessage(0x201, WM_LBUTTONDOWN)
