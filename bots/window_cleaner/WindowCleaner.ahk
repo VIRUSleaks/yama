@@ -5,6 +5,31 @@
 YAMA_MODE := (A_Args.Length >= 1 && A_Args[1] = "start")
 if YAMA_MODE
     A_IconHidden := true
+
+; ---- hotkeys: changeable in YAMA (it hands them over in a small file when it starts the bot) ----
+BotKeys(id, list, opts := "On") {
+    keys := Map()
+    for d in list
+        keys[d[1]] := d[2]
+    if YAMA_MODE {
+        try {
+            for line in StrSplit(FileRead(A_Temp "\yama_keys_" id ".txt", "UTF-8"), "`n", "`r") {
+                k := InStr(line, "=")
+                if (k > 1 && keys.Has(SubStr(line, 1, k - 1)) && SubStr(line, k + 1) != "")
+                    keys[SubStr(line, 1, k - 1)] := SubStr(line, k + 1)
+            }
+        }
+    }
+    for d in list {
+        pre := (d.Length >= 4) ? d[4] : ""
+        try {
+            Hotkey(pre keys[d[1]], d[3], opts)
+        } catch {
+            try Hotkey(pre d[2], d[3], opts)        ; a key that does not work: back to the default
+        }
+    }
+}
+BotKeys("cleaner", [["start", "F1", (*) => StartAuto()], ["stop", "F2", (*) => StopAll()], ["speed", "F3", HkSpeed], ["wipe", "F4", HkWipe], ["quit", "Esc", (*) => ExitApp()]])
 SetWorkingDir A_ScriptDir
 ; ============================================================
 ;  Window Cleaner helper (AutoHotkey v2) - v7  (auto detect, all dirt colours)
@@ -123,18 +148,14 @@ if (A_Args.Length >= 1 && A_Args[1] = "start") {
 }
 
 ; ---------- hotkeys ----------
-F1:: StartAuto()
-
-F2:: StopAll()
-
-F3:: {
+HkSpeed(*) {
     global Speed
     Speed := Mod(Speed, Presets.Length) + 1
     ApplySpeed()
     UpdateStatus()
 }
 
-F4:: {
+HkWipe(*) {
     global StopNow
     if Busy
         return
@@ -146,7 +167,6 @@ F4:: {
     CleanPane(false)
 }
 
-Esc:: ExitApp
 
 ; ---------- main loop ----------
 Watch() {

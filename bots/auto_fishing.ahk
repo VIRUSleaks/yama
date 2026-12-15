@@ -5,6 +5,31 @@
 YAMA_MODE := (A_Args.Length >= 1 && A_Args[1] = "start")
 if YAMA_MODE
     A_IconHidden := true
+
+; ---- hotkeys: changeable in YAMA (it hands them over in a small file when it starts the bot) ----
+BotKeys(id, list, opts := "On") {
+    keys := Map()
+    for d in list
+        keys[d[1]] := d[2]
+    if YAMA_MODE {
+        try {
+            for line in StrSplit(FileRead(A_Temp "\yama_keys_" id ".txt", "UTF-8"), "`n", "`r") {
+                k := InStr(line, "=")
+                if (k > 1 && keys.Has(SubStr(line, 1, k - 1)) && SubStr(line, k + 1) != "")
+                    keys[SubStr(line, 1, k - 1)] := SubStr(line, k + 1)
+            }
+        }
+    }
+    for d in list {
+        pre := (d.Length >= 4) ? d[4] : ""
+        try {
+            Hotkey(pre keys[d[1]], d[3], opts)
+        } catch {
+            try Hotkey(pre d[2], d[3], opts)        ; a key that does not work: back to the default
+        }
+    }
+}
+BotKeys("fishing", [["run", "F1", HkRun], ["test", "F3", HkTest], ["quit", "F4", (*) => ExitApp()]])
 ; ============================================================
 ;  Auto Fishing - Del Perro Pier
 ;  Works on any resolution (1080p, 1440p, 4K, ultrawide, windowed)
@@ -66,7 +91,7 @@ TIP        := {text: "", t: 0}                                     ; last toolti
 
 Status(lastMsg)
 
-F1:: {
+HkRun(*) {
     global running
     running := !running
     if running {
@@ -76,7 +101,7 @@ F1:: {
         Status("Stopping...")
 }
 
-F3:: {
+HkTest(*) {
     global testing
     testing := !testing
     if testing
@@ -87,7 +112,6 @@ F3:: {
     }
 }
 
-F4::ExitApp
 
 ; the arrows only change the speed when the bot runs on its own (in YAMA the slider does it)
 #HotIf !YAMA_MODE

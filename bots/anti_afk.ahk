@@ -5,6 +5,32 @@
 YAMA_MODE := (A_Args.Length >= 1 && A_Args[1] = "start")
 if YAMA_MODE
     A_IconHidden := true
+
+; ---- hotkeys: changeable in YAMA (it hands them over in a small file when it starts the bot) ----
+BotKeys(id, list, opts := "On") {
+    keys := Map()
+    for d in list
+        keys[d[1]] := d[2]
+    if YAMA_MODE {
+        try {
+            for line in StrSplit(FileRead(A_Temp "\yama_keys_" id ".txt", "UTF-8"), "`n", "`r") {
+                k := InStr(line, "=")
+                if (k > 1 && keys.Has(SubStr(line, 1, k - 1)) && SubStr(line, k + 1) != "")
+                    keys[SubStr(line, 1, k - 1)] := SubStr(line, k + 1)
+            }
+        }
+    }
+    for d in list {
+        pre := (d.Length >= 4) ? d[4] : ""
+        try {
+            Hotkey(pre keys[d[1]], d[3], opts)
+        } catch {
+            try Hotkey(pre d[2], d[3], opts)        ; a key that does not work: back to the default
+        }
+    }
+}
+BotKeys("afk", [["start", "Up", (*) => StartAFK(), "~"], ["stop", "Down", (*) => StopAFK(), "~"], ["faster", "PgUp", (*) => ChangeInterval(1), "~"]
+    , ["slower", "PgDn", (*) => ChangeInterval(-1), "~"], ["menu", "F6", (*) => ToggleMenu()], ["quit", "F10", (*) => ExitApp()]])
 Persistent
 
 ; =====================================================
@@ -102,12 +128,6 @@ if (A_Args.Length >= 1 && A_Args[1] = "start") {
 }
 
 ; ----- Hotkeys (~ = the key still works in the game) -----
-~Up::StartAFK()
-~Down::StopAFK()
-~PgUp::ChangeInterval(1)
-~PgDn::ChangeInterval(-1)
-F6::ToggleMenu()
-F10::ExitApp()
 
 ; =====================================================
 ;   Functions
@@ -123,7 +143,8 @@ StartAFK() {
     statusTxt.Text := "Status: RUNNING"
     statusTxt.SetFont("c00FF66")
     countTxt.Text := "Moves done: 0"
-    SoundBeep(900, 120)
+    if !YAMA_MODE                 ; from YAMA, only YAMA plays a sound
+        SoundBeep(900, 120)
 }
 
 StopAFK() {
@@ -134,7 +155,8 @@ StopAFK() {
     statusTxt.Text := "Status: STOPPED"
     statusTxt.SetFont("cFF5555")
     nextTxt.Text := "Next move: --"
-    SoundBeep(500, 120)
+    if !YAMA_MODE
+        SoundBeep(500, 120)
 }
 
 ChangeInterval(dir) {

@@ -6,6 +6,33 @@
 YAMA_MODE := (A_Args.Length >= 1 && A_Args[1] = "start")
 if YAMA_MODE
     A_IconHidden := true
+
+; ---- hotkeys: changeable in YAMA (it hands them over in a small file when it starts the bot) ----
+BotKeys(id, list, opts := "On") {
+    keys := Map()
+    for d in list
+        keys[d[1]] := d[2]
+    if YAMA_MODE {
+        try {
+            for line in StrSplit(FileRead(A_Temp "\yama_keys_" id ".txt", "UTF-8"), "`n", "`r") {
+                k := InStr(line, "=")
+                if (k > 1 && keys.Has(SubStr(line, 1, k - 1)) && SubStr(line, k + 1) != "")
+                    keys[SubStr(line, 1, k - 1)] := SubStr(line, k + 1)
+            }
+        }
+    }
+    for d in list {
+        pre := (d.Length >= 4) ? d[4] : ""
+        try {
+            Hotkey(pre keys[d[1]], d[3], opts)
+        } catch {
+            try Hotkey(pre d[2], d[3], opts)        ; a key that does not work: back to the default
+        }
+    }
+}
+BotKeys(A_ScriptName = "orange_bot.ahk" ? "orange" : "weed", [["run", "^Up", HkRun], ["panic", "^Down", HkPanic], ["faster", "^Right", HkFaster]
+    , ["slower", "^Left", HkSlower], ["grab", "^+Right", HkGrab], ["calib", "^+Left", HkCalib], ["hud", "^+Up", HkHud]
+    , ["quit", "^+Down", HkQuit], ["accept", "^+Enter", HkAccept]], "On T3")
 ;==============================================================================
 ;
 ;                          Y A M A   O N   T O P
@@ -2251,12 +2278,12 @@ Speed() {
 ;==============================================================================
 ;  HOTKEYS - Ctrl + arrows
 ;==============================================================================
-^Up::
+HkRun(*)
 {
     ToggleRun()
 }
 
-^Down::
+HkPanic(*)
 {
     global ST
     ST.running := false
@@ -2265,7 +2292,7 @@ Speed() {
     UpdateHud()
 }
 
-^Right::
+HkFaster(*)
 {
     global SPEED_I, SPEEDS, HUD, ST
     if (SPEED_I < SPEEDS.Length)
@@ -2275,7 +2302,7 @@ Speed() {
     UpdateHud()
 }
 
-^Left::
+HkSlower(*)
 {
     global SPEED_I, SPEEDS, HUD, ST
     if (SPEED_I > 1)
@@ -2285,7 +2312,7 @@ Speed() {
     UpdateHud()
 }
 
-^+Right::
+HkGrab(*)
 {
     global CFG, ST, HUD, GRABS
     i := 1
@@ -2301,12 +2328,12 @@ Speed() {
     UpdateHud()
 }
 
-^+Left::
+HkCalib(*)
 {
     Calibrate()
 }
 
-^+Up::
+HkHud(*)
 {
     global HUD
     if (DllCall("IsWindowVisible", "Ptr", HUD.Hwnd))
@@ -2315,14 +2342,14 @@ Speed() {
         HUD.Show("NoActivate")
 }
 
-^+Down::
+HkQuit(*)
 {
     ReleaseGrab()
     ExitApp
 }
 
 
-^+Enter::
+HkAccept(*)
 {
     AcceptTask()
 }
