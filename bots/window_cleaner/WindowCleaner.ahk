@@ -83,9 +83,10 @@ SG.SetFont("s10 norm c7CFC9A")
 global SLine2 := SG.AddText("w340 y+2", "")
 SG.SetFont("s8 norm c9A9A9A")
 SG.AddText("w340 y+4", "F1 start   F2 stop   F3 speed   F4 wipe now   Esc exit")
-if !YAMA_MODE
+if !YAMA_MODE {                       ; from YAMA the box stays hidden
     SG.Show("x10 y40 NoActivate AutoSize")
-WinSetTransparent 215, "ahk_id " SG.Hwnd
+    WinSetTransparent 215, "ahk_id " SG.Hwnd
+}
 UpdateStatus()
 
 if (W != 1920 || H != 1080)
