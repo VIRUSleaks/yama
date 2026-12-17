@@ -7,7 +7,7 @@ SetWorkingDir A_ScriptDir
 CoordMode "Mouse", "Screen"
 
 ;==============================================================================
-;   Y A M A  3.4  -  one menu for all your bots
+;   Y A M A  3.5  -  one menu for all your bots
 ;
 ;   Default hotkeys (change them in Settings - they are saved in yama_settings.ini):
 ;   Insert             show / hide this menu
@@ -23,7 +23,7 @@ if !A_IsAdmin {
     ExitApp
 }
 
-YAMA_VERSION := "3.4"
+YAMA_VERSION := "3.5"
 
 ; ---- remote updates --------------------------------------------------------
 ; The folder online that holds version.ini and every YAMA file (GitHub "raw" link).
@@ -33,7 +33,7 @@ UPDATE_BASE := "https://raw.githubusercontent.com/VIRUSleaks/yama/main/"
 INI     := A_ScriptDir "\yama_settings.ini"
 HISTORY := A_ScriptDir "\yama_history.csv"
 UI_FILE := A_ScriptDir "\ui\yama.html"
-ORN_DEFAULT := "https://debate-issue-strength-manufacture.trycloudflare.com/map/"
+ORN_DEFAULT := "https://site.yamabrothers.com/"
 ORN_URL := IniRead(INI, "remote", "ornament", ORN_DEFAULT)            ; from the update file
 ORN_CUSTOM := IniRead(INI, "options", "ornament_custom", "")           ; the member's own link (wins)
 GW := 900
