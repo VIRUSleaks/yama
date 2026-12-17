@@ -7,7 +7,7 @@ SetWorkingDir A_ScriptDir
 CoordMode "Mouse", "Screen"
 
 ;==============================================================================
-;   Y A M A  3.3  -  one menu for all your bots
+;   Y A M A  3.3.1  -  one menu for all your bots
 ;
 ;   Default hotkeys (change them in Settings - they are saved in yama_settings.ini):
 ;   Insert             show / hide this menu
@@ -23,7 +23,7 @@ if !A_IsAdmin {
     ExitApp
 }
 
-YAMA_VERSION := "3.3"
+YAMA_VERSION := "3.3.1"
 
 ; ---- remote updates --------------------------------------------------------
 ; The folder online that holds version.ini and every YAMA file (GitHub "raw" link).
@@ -84,7 +84,7 @@ LoadPrices()
 WIZ_DONE := IniRead(INI, "user", "wizard", "0") = "1"
 SUMMARY := "null"
 SUM_ID := 0
-UPD := {state: "none", ver: "", notes: [], files: [], pct: 0, msg: "", base: ""}
+UPD := {state: "none", ver: "", notes: [], files: [], pct: 0, msg: "", src: ""}
 
 ; ---- 3.0: language, sounds, safety, Discord alerts, stop timer, statistics ----
 LANG := (IniRead(INI, "options", "lang", "en") = "ar") ? "ar" : "en"
@@ -1265,7 +1265,7 @@ CheckUpdate(manual) {
         SetNews(SectionValues(tmp, "notes"))
     if VerNewer(ver, YAMA_VERSION) {
         UPD.state := "available"
-        UPD.base := base
+        UPD.src := base
         UPD.ver := ver
         UPD.notes := SectionValues(tmp, "notes")
         UPD.files := SectionValues(tmp, "files")
@@ -1309,7 +1309,7 @@ DoUpdate() {
         PushState()
         Sleep 15
         try {
-            Download(((UPD.base != "") ? UPD.base : UPDATE_BASE) StrReplace(f, " ", "%20") "?t=" A_TickCount, dst)
+            Download(((UPD.src != "") ? UPD.src : UPDATE_BASE) StrReplace(f, " ", "%20") "?t=" A_TickCount, dst)
         } catch {
             return UpdFail("Could not download " f ". Try again later.")
         }
