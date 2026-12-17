@@ -7,7 +7,7 @@ SetWorkingDir A_ScriptDir
 CoordMode "Mouse", "Screen"
 
 ;==============================================================================
-;   Y A M A  3.5  -  one menu for all your bots
+;   Y A M A  3.6  -  one menu for all your bots
 ;
 ;   Default hotkeys (change them in Settings - they are saved in yama_settings.ini):
 ;   Insert             show / hide this menu
@@ -23,7 +23,7 @@ if !A_IsAdmin {
     ExitApp
 }
 
-YAMA_VERSION := "3.5"
+YAMA_VERSION := "3.6"
 
 ; ---- remote updates --------------------------------------------------------
 ; The folder online that holds version.ini and every YAMA file (GitHub "raw" link).
