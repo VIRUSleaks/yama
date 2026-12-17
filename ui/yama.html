@@ -79,6 +79,7 @@ html,body{margin:0;padding:0;width:900px;height:600px;overflow:hidden;background
 #ann.w{background:#2E2416;border-bottom-color:#4A3720}
 #ann .ic{position:absolute;left:18px;top:11px;font-size:16px;color:#C98EA0}
 #ann.w .ic{color:#FFB74D}
+#ann .t[dir=rtl]{text-align:right}
 #ann .t{position:absolute;left:48px;right:170px;top:0;line-height:40px;color:#EDEDED;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #ann .b{position:absolute;right:50px;top:7px;height:26px;line-height:26px;padding:0 14px;border-radius:7px;background:#965D6E;color:#fff;font-size:12px;cursor:pointer;white-space:nowrap}
 #ann .x{position:absolute;right:12px;top:7px;width:26px;height:26px;line-height:26px;text-align:center;border-radius:7px;color:#8A8A8C;cursor:pointer}
@@ -249,6 +250,9 @@ body.rtl .vseg{right:auto;left:132px}
 .sn{padding:4px 12px 0;font-size:12px;color:#E6E6E6}
 .sn .d{display:block;font-size:11px;color:#6E6E70;line-height:15px}
 .nw{padding:5px 0;line-height:18px}
+.nw[dir=rtl]{text-align:right}
+.nw[dir=rtl] .ic{margin-right:0;margin-left:8px}
+.nw[dir=ltr] .ic{margin-left:0;margin-right:8px}
 .nw .ic{color:#C98EA0;margin-right:8px}
 .lc{position:absolute;right:42px;top:6px;white-space:nowrap}
 .lc span{display:inline-block;height:24px;line-height:22px;padding:0 12px;margin-left:4px;border-radius:6px;border:1px solid #2A2527;color:#7A7A7C;font-size:12px;cursor:pointer}
@@ -900,7 +904,7 @@ function applyUpd(){
   $("ov_upd").style.display = (UPD_OPEN && LOGGED && !WIZ_ON) ? "block" : "none";
   if (UPD_OPEN) {
     $("updt").innerHTML = "YAMA " + esc(u.ver) + " is ready";
-    var n = ""; for (var i = 0; i < (u.notes || []).length; i++) n += '<div><span style="color:#6E6E70">&bull;</span>&nbsp; ' + esc(u.notes[i]) + '</div>';
+    var n = ""; for (var i = 0; i < (u.notes || []).length; i++) n += '<div dir="' + dirOf(u.notes[i]) + '"' + (dirOf(u.notes[i]) == "rtl" ? ' style="text-align:right"' : '') + '><span style="color:#6E6E70">&bull;</span>&nbsp; ' + esc(u.notes[i]) + '</div>';
     $("updn").innerHTML = n || '<div>Fixes and improvements.</div>';
     $("updb").style.width = (st == "available" ? 0 : u.pct) + "%";
     var busy = (st == "downloading" || st == "installing");
@@ -1138,7 +1142,7 @@ function applyNews(){
   $("ov_new").setAttribute("data-id", String(n.id));
   $("newt").innerHTML = "What's new in " + esc(n.ver);
   var h = "";
-  for (var i = 0; i < (n.notes || []).length; i++) h += '<div class="nw">' + ico("&#xE73E;") + esc(n.notes[i]) + '</div>';
+  for (var i = 0; i < (n.notes || []).length; i++) h += '<div class="nw" dir="' + dirOf(n.notes[i]) + '">' + ico("&#xE73E;") + esc(n.notes[i]) + '</div>';
   $("newn").innerHTML = h || '<div class="nw">Fixes and improvements.</div>';
 }
 
@@ -1174,6 +1178,8 @@ function applyFishVar(v){
   $("kf_fishing").style.display = (v == "normal") ? "none" : "";     /* the arrows are only in Saleh */
   $("rm_fishing").innerHTML = "";
 }
+var AR_CH = /[\u0600-\u06FF]/;
+function dirOf(t){ return AR_CH.test(t || "") ? "rtl" : "ltr"; }
 function bodyCls(c, on){
   var a = (" " + document.body.className + " ").replace(" " + c + " ", " ");
   document.body.className = (a + (on ? " " + c : "")).replace(/^\s+|\s+$/g, "").replace(/\s+/g, " ");
@@ -1188,7 +1194,7 @@ function applyAnn(){
   bar.className = a.type == "warning" ? "w" : "i";
   $("ann_ic").innerHTML = a.type == "warning" ? "&#xE7BA;" : "&#xE789;";
   var t = esc(a.text);
-  if ($("ann_t").getAttribute("data-h") != t) { $("ann_t").setAttribute("data-h", t); $("ann_t").innerHTML = t; }
+  if ($("ann_t").getAttribute("data-h") != t) { $("ann_t").setAttribute("data-h", t); $("ann_t").innerHTML = t; $("ann_t").dir = dirOf(a.text); }
   var b = $("ann_b");
   b.style.display = (a.button && a.link) ? "block" : "none";
   if (b.getAttribute("data-h") != a.button) { b.setAttribute("data-h", a.button); b.innerHTML = esc(a.button); }
