@@ -75,6 +75,36 @@ html,body{margin:0;padding:0;width:900px;height:600px;overflow:hidden;background
 .kb.click:hover{background:#332C30}
 .kb.cap{background:#965D6E;color:#fff}
 .kr.cmp{height:20px}
+#ann{display:none;position:absolute;left:0;top:0;width:900px;height:40px;z-index:20;background:#2A2327;border-bottom:1px solid #3A2C33}
+#ann.w{background:#2E2416;border-bottom-color:#4A3720}
+#ann .ic{position:absolute;left:18px;top:11px;font-size:16px;color:#C98EA0}
+#ann.w .ic{color:#FFB74D}
+#ann .t{position:absolute;left:48px;right:170px;top:0;line-height:40px;color:#EDEDED;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ann .b{position:absolute;right:50px;top:7px;height:26px;line-height:26px;padding:0 14px;border-radius:7px;background:#965D6E;color:#fff;font-size:12px;cursor:pointer;white-space:nowrap}
+#ann .x{position:absolute;right:12px;top:7px;width:26px;height:26px;line-height:26px;text-align:center;border-radius:7px;color:#8A8A8C;cursor:pointer}
+#ann .x:hover{background:#3A3036;color:#fff}
+body.hasann #ann{display:block}
+body.hasann #nav,body.hasann #main{top:40px}
+body.hasann .ov,body.hasann #mapv{height:640px}
+body.rtl #ann .ic{left:auto;right:18px}
+body.rtl #ann .t{left:170px;right:48px}
+body.rtl #ann .b{right:auto;left:50px}
+body.rtl #ann .x{right:auto;left:12px}
+.scr{display:flex;align-items:center;height:38px;padding:0 12px;border-top:1px solid #232022}
+.sct{width:52px;height:26px;line-height:26px;border:1px solid #2A2527;border-radius:6px;background:#0F0E0F;color:#fff;font-family:Consolas,monospace;font-size:12px;text-align:center;outline:none;-ms-user-select:text;user-select:text;cursor:text;direction:ltr}
+.scb{display:inline-block;margin:0 10px;height:26px;line-height:26px;padding:0 10px;border-radius:6px;background:#262224;color:#E6E6E6;font-size:12px;cursor:pointer;white-space:nowrap;width:128px;overflow:hidden}
+.scb img{width:16px;height:16px;vertical-align:-3px;margin-right:6px}
+.scd{white-space:nowrap}
+.scd span{display:inline-block;width:24px;height:22px;line-height:22px;text-align:center;border-radius:5px;margin-right:2px;font-size:10px;color:#7A7A7C;background:#0F0E0F;cursor:pointer}
+.scd span.on{background:#2A2327;color:#fff;box-shadow:inset 0 0 0 1px #965D6E}
+.scr .tgl{margin-left:auto}
+.scx{margin-left:10px;width:22px;height:22px;line-height:22px;text-align:center;border-radius:5px;color:#6E6E70;cursor:pointer;font-size:11px}
+.scx:hover{background:#2A1C1E;color:#FF8A8A}
+.scem{padding:10px 12px;color:#6E6E70;font-size:12px}
+body.rtl .scb img{margin-right:0;margin-left:6px}
+body.rtl .scd span{margin-right:0;margin-left:2px}
+body.rtl .scr .tgl{margin-left:0;margin-right:auto}
+body.rtl .scx{margin-left:0;margin-right:10px}
 .vseg{position:absolute;right:132px;top:2px}
 .vseg span{padding:3px 16px}
 .vseg.off span{cursor:default}
@@ -400,6 +430,7 @@ body.rtl .fi input,body.rtl .ol input,body.rtl .pf input{direction:ltr;text-alig
     <div class="hp">Paste a direct https:// image link ending in .png, .jpg, .jpeg or .gif, for example from i.imgur.com or i.ibb.co. Discord links stop working after about a day.</div>
   </div>
 </div></div>
+<div id="ann"><i class="ic" id="ann_ic">&#xE789;</i><div class="t" id="ann_t"></div><div class="b" id="ann_b" data-act="annopen"></div><div class="x" data-act="anndismiss" title="Hide">&#x2715;</div></div>
 <div class="ov" id="ov_new"><div class="mb" style="top:100px">
   <div style="position:relative;height:44px;padding-left:56px" id="newhd"><div class="icb" style="position:absolute;left:0;top:0"><i class="ic" style="font-size:20px;top:0">&#xE789;</i></div>
     <div style="font-size:11px;color:#7A7A7C">YAMA updated</div><div class="tt" id="newt">What's new</div></div>
@@ -606,31 +637,45 @@ function statsPage(){
 }
 
 function autoPage(){
-  var h = '<div class="page" id="page_auto">' + headHtml("Automation", "Alerts, safety and the stop timer", "");
-  h += '<div class="two" style="margin-top:12px"><div class="card l au" style="height:226px"><div class="hd">' + ico("&#xE8BD;") + 'Discord alerts<span class="note" id="dc_state"></span></div>'
-     + '<div class="fi"><input type="text" id="dc_url" maxlength="300" placeholder="Paste your Discord webhook link" autocomplete="off" style="width:240px"><div class="b1" data-act="dcsave">Save</div></div>'
+  var h = '<div class="page" id="page_auto">' + headHtml("Automation", "Alerts, safety, the stop timer and the schedule", "");
+  var tabs = [["a","Discord alerts"],["s","Safety"],["t","Timer and schedule"],["n","Right now"]], i;
+  h += '<div class="sbody"><div class="stabs">';
+  for (i = 0; i < tabs.length; i++) h += '<div class="stab" id="atab_' + tabs[i][0] + '" data-act="atab" data-v="' + tabs[i][0] + '">' + tabs[i][1] + '</div>';
+  h += '</div><div class="spane">';
+  /* discord */
+  h += '<div class="ssec" id="asec_a"><div class="card au"><div class="hd">' + ico("&#xE8BD;") + 'Discord alerts<span class="note" id="dc_state"></span></div>'
+     + '<div class="fi"><input type="text" id="dc_url" maxlength="300" placeholder="Paste your Discord webhook link" autocomplete="off" style="width:420px"><div class="b1" data-act="dcsave">Save</div></div>'
      + '<div class="er2" id="dc_er"></div>'
      + '<div class="so" id="dco_stop" data-act="dcopt" data-k="stop"></div>'
      + '<div class="so" id="dco_hourly" data-act="dcopt" data-k="hourly"></div>'
      + '<div class="so" id="dco_timer" data-act="dcopt" data-k="timer"></div>'
-     + '<div class="kr" style="height:30px;margin-top:4px"><span class="lnk" data-act="dctest">' + ico("&#xE724;") + '&nbsp; Send test message</span><span class="lnk" data-act="dchelp">How to get a link</span></div></div>';
-  h += '<div class="card au" style="height:226px"><div class="hd">' + ico("&#xE83D;") + 'Safety</div>'
+     + '<div class="kr" style="height:30px;margin-top:4px"><span class="lnk" data-act="dctest">' + ico("&#xE724;") + '&nbsp; Send test message</span><span class="lnk" data-act="dchelp">How to get a link</span></div></div>'
+     + '<div class="snote" style="margin-top:6px">The messages go to your own Discord channel, nowhere else.</div></div>';
+  /* safety */
+  h += '<div class="ssec" id="asec_s"><div class="card au"><div class="hd">' + ico("&#xE83D;") + 'Safety</div>'
      + '<div class="sn">Watchdog<span class="d">Restarts a bot that makes no progress for a while</span></div>'
      + '<div class="chs" id="wd_chs" style="margin-top:6px"><span data-act="watch" data-v="0">Off</span><span data-act="watch" data-v="3">3 min</span><span data-act="watch" data-v="5">5 min</span><span data-act="watch" data-v="10">10 min</span></div>'
-     + '<div class="so" id="so_apause" data-act="opt" data-k="autopause" style="margin-top:8px"></div>'
+     + '<div class="so" id="so_apause" data-act="opt" data-k="autopause" style="margin-top:10px"></div>'
      + '<div class="sd">Pauses the bots when the game is not in front (Alt+Tab or this menu), and goes on when you are back.</div>'
-     + '<div class="so" id="so_sound" data-act="opt" data-k="sound" style="margin-top:4px"></div>'
+     + '<div class="so" id="so_sound" data-act="opt" data-k="sound" style="margin-top:6px"></div>'
      + '<div class="sd">Short sounds on start, stop and alerts.</div></div></div>';
-  h += '<div class="two"><div class="card l au" style="height:156px"><div class="hd">' + ico("&#xE916;") + 'Stop timer<span class="note" id="tm_state"></span></div>'
+  /* timer + schedule */
+  h += '<div class="ssec" id="asec_t"><div class="card au"><div class="hd">' + ico("&#xE916;") + 'Stop timer<span class="note" id="tm_state"></span></div>'
      + '<div class="chs" id="tm_chs"><span data-act="tmode" data-v="off">Off</span><span data-act="tmode" data-v="time">After time</span><span data-act="tmode" data-v="jobs">After jobs</span><span data-act="tmode" data-v="clock">At a time</span></div>'
      + '<div class="fi" style="margin-top:10px"><span id="tm_lbl" class="tl"></span><input type="text" id="tm_val" maxlength="6" autocomplete="off"><div class="b1" data-act="tmsave">Save</div></div>'
-     + '<div class="er2" id="tm_er"></div></div>';
-  h += '<div class="card au" style="height:156px"><div class="hd">' + ico("&#xE9D2;") + 'Right now</div>'
+     + '<div class="er2" id="tm_er"></div></div>'
+     + '<div class="card au" style="margin-top:10px"><div class="hd">' + ico("&#xE787;") + 'Schedule<span class="note" id="sc_next"></span></div>'
+     + '<div id="sc_list"></div>'
+     + '<div class="kr" style="height:30px"><span class="lnk" id="sc_add" data-act="scadd"><b style="font-weight:600">+</b>&nbsp; Add a start time</span><span style="color:#6E6E70;font-size:11px">Auto Fishing, Anti-AFK and Window Cleaner</span></div></div></div>';
+  /* right now */
+  h += '<div class="ssec" id="asec_n"><div class="card au"><div class="hd">' + ico("&#xE9D2;") + 'Right now</div>'
      + '<div class="info"><span class="k">Watchdog</span><span class="v" id="rn_wd">-</span></div>'
      + '<div class="info"><span class="k">Auto pause</span><span class="v" id="rn_ap">-</span></div>'
      + '<div class="info"><span class="k">Stop timer</span><span class="v" id="rn_tm">-</span></div>'
-     + '<div class="info"><span class="k">Discord</span><span class="v" id="rn_dc">-</span></div></div></div>';
-  return h + '</div>';
+     + '<div class="info"><span class="k">Schedule</span><span class="v" id="rn_sc">-</span></div>'
+     + '<div class="info"><span class="k">Discord</span><span class="v" id="rn_dc">-</span></div></div>'
+     + '<div class="snote" style="margin-top:6px">The schedule needs this computer on, YAMA open and the game in front.</div></div>';
+  return h + '</div></div></div>';
 }
 
 function build(){
@@ -653,6 +698,7 @@ function build(){
   $("main").innerHTML = m;
   for (i = 0; i < BOTS.length; i++) { drawSlider(BOTS[i]); drawToggle(BOTS[i]); drawAuto(BOTS[i]); }
   showStab("g");
+  showAtab("a");
   show("weed");
 }
 
@@ -833,7 +879,8 @@ function theme(a, b){
     + ".pv{background:" + D + ";color:" + Bc + "}.ch .bar.on{background:" + A + "}.dt.on{background:" + A + "}#updic{color:" + Bc + "}"
     + ".tgl.on{background:" + A + "}.sbt.hot{background:" + A + "}.stab.on{box-shadow:inset 3px 0 0 " + A + "}body.rtl .stab.on{box-shadow:inset -3px 0 0 " + A + "}"
     + ".av2{background:" + D + ";color:" + Bc + "}.rg span.on,.chs span.on{border-color:" + A + "}.bars .b{background:" + A + "}.bars .b.best{background:" + Bc + "}"
-    + ".so.on .ic{color:" + Bc + "}.nw .ic{color:" + Bc + "}";
+    + ".so.on .ic{color:" + Bc + "}.nw .ic{color:" + Bc + "}"
+    + "#ann.i{background:" + D + "}#ann.i .ic{color:" + Bc + "}#ann .b{background:" + A + "}.scd span.on{box-shadow:inset 0 0 0 1px " + A + "}";
   var old = $("themecss"); if (old) old.parentNode.removeChild(old);
   var st = document.createElement("style"); st.id = "themecss"; st.type = "text/css";
   if (st.styleSheet) st.styleSheet.cssText = css; else st.appendChild(document.createTextNode(css));
@@ -1064,6 +1111,7 @@ function applyAuto(){
   $("rn_ap").innerHTML = !a.apause ? "off" : (a.paused ? '<span style="color:#FFB74D">bots paused</span>' : (a.game ? "game in front" : "no game window"));
   $("rn_tm").innerHTML = t.mode == "off" ? "off" : (t.armed ? "stops in " + esc(t.left) : "waiting for a bot");
   $("rn_dc").innerHTML = a.dc.url ? "connected" : "not set up";
+  $("rn_sc").innerHTML = (S.sched && S.sched.next) ? esc(S.sched.next) : "nothing planned";
 }
 function dcSave(){
   var v = $("dc_url").value.replace(/^\s+|\s+$/g, "");
@@ -1103,7 +1151,7 @@ function applyLang(){
   if (l == LANG) return;
   if (LANG == "ar" && l == "en") { try { location.reload(); } catch (e) {} return; }   /* back to English: fresh page */
   LANG = l;
-  document.body.className = "rtl";
+  bodyCls("rtl", true);
   STATS_KEY = "";
 }
 
@@ -1125,6 +1173,60 @@ function applyFishVar(v){
   $("vr_fishing").innerHTML = h;
   $("kf_fishing").style.display = (v == "normal") ? "none" : "";     /* the arrows are only in Saleh */
   $("rm_fishing").innerHTML = "";
+}
+function bodyCls(c, on){
+  var a = (" " + document.body.className + " ").replace(" " + c + " ", " ");
+  document.body.className = (a + (on ? " " + c : "")).replace(/^\s+|\s+$/g, "").replace(/\s+/g, " ");
+}
+/* ---- announcement bar ---- */
+var ANN_HID = "";
+function applyAnn(){
+  var a = S.ann, on = !!(a && a.id && a.id != ANN_HID);
+  bodyCls("hasann", on);
+  if (!on) return;
+  var bar = $("ann");
+  bar.className = a.type == "warning" ? "w" : "i";
+  $("ann_ic").innerHTML = a.type == "warning" ? "&#xE7BA;" : "&#xE789;";
+  var t = esc(a.text);
+  if ($("ann_t").getAttribute("data-h") != t) { $("ann_t").setAttribute("data-h", t); $("ann_t").innerHTML = t; }
+  var b = $("ann_b");
+  b.style.display = (a.button && a.link) ? "block" : "none";
+  if (b.getAttribute("data-h") != a.button) { b.setAttribute("data-h", a.button); b.innerHTML = esc(a.button); }
+}
+/* ---- automation sections ---- */
+var ATAB = "a";
+function showAtab(k){
+  var t = ["a","s","t","n"];
+  for (var i = 0; i < t.length; i++) { $("atab_" + t[i]).className = "stab" + (t[i] == k ? " on" : ""); $("asec_" + t[i]).className = "ssec" + (t[i] == k ? " on" : ""); }
+  ATAB = k;
+}
+/* ---- schedule ---- */
+var SC_KEY = "", SC_FOCUS = -1, SC_DAYS = ["Su","Mo","Tu","We","Th","Fr","Sa"], SC_NAMES = {fishing:"Auto Fishing", afk:"Anti-AFK", cleaner:"Window Cleaner"};
+function applySched(){
+  var sc = S.sched;
+  if (!sc) return;
+  $("sc_next").innerHTML = sc.next ? "next: " + esc(sc.next) : "";
+  $("sc_add").style.display = sc.items.length >= 5 ? "none" : "";
+  var key = JSON.stringify(sc.items) + LANG;
+  if (key == SC_KEY || SC_FOCUS >= 0) return;
+  SC_KEY = key;
+  var h = "", i, d;
+  if (!sc.items.length) h = '<div class="scem">No start times yet.</div>';
+  for (i = 0; i < sc.items.length; i++) {
+    var it = sc.items[i], n = i + 1;
+    h += '<div class="scr"><input type="text" class="sct" id="sct_' + n + '" data-i="' + n + '" maxlength="5" value="' + esc(it.t) + '" onfocus="SC_FOCUS=' + n + '" onblur="schTime(this)">'
+       + '<span class="scb" data-act="scbot" data-i="' + n + '" title="Click to change the bot"><img src="img/' + it.bot + '.png" alt="">' + SC_NAMES[it.bot] + '</span><span class="scd">';
+    for (d = 1; d <= 7; d++) h += '<span class="' + (it.days.indexOf(String(d)) >= 0 ? "on" : "") + '" data-act="scday" data-i="' + n + '" data-d="' + d + '">' + SC_DAYS[d - 1] + '</span>';
+    h += '</span><span class="tgl' + (it.on ? " on" : "") + '" data-act="scon" data-i="' + n + '"></span><span class="scx" data-act="scdel" data-i="' + n + '" title="Remove">&#x2715;</span></div>';
+  }
+  $("sc_list").innerHTML = h;
+}
+function schTime(el){
+  var v = el.value.replace(/^\s+|\s+$/g, ""), n = el.getAttribute("data-i");
+  SC_FOCUS = -1;
+  if (/^([01]?\d|2[0-3]):[0-5]\d$/.test(v)) send("sched|time|" + n + "|" + v);
+  SC_KEY = "";
+  if (S) applySched();
 }
 function setTgl(id, on){ var e = $(id); if (e) e.className = "tgl" + (on ? " on" : ""); }
 var STAB = "g";
@@ -1190,7 +1292,7 @@ function apply(){
   else { t.style.color = "#5BE38A"; t.innerHTML = '<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#5BE38A;margin-right:6px"></span>' + (running + paused) + (running + paused == 1 ? " bot running" : " bots running"); }
   if (S.screen) { $("ftscr").innerHTML = S.screen.replace("x", " x ") + " · v" + esc(S.ver || ""); $("inf_scr").innerHTML = S.screen.replace("x", " x "); }
   $("inf_ver").innerHTML = "Version " + esc(S.ver || "");
-  applyLang(); applyWiz(); applyUpd(); applyNews(); applySum(); applyPrice(); applyOrn(); applyMap(); applyStats(); applyAuto();
+  applyLang(); applyAnn(); applySched(); applyWiz(); applyUpd(); applyNews(); applySum(); applyPrice(); applyOrn(); applyMap(); applyStats(); applyAuto();
   if (S.dir) $("inf_dir").innerHTML = esc(S.dir);
   if (S.fishvar) applyFishVar(S.fishvar);
   if (S.bkeys) {
@@ -1351,6 +1453,14 @@ document.onclick = function(ev){
   else if (a == "tmsave") tmSave();
   else if (a == "lang") send("lang|" + el.getAttribute("data-v"));
   else if (a == "stab") showStab(el.getAttribute("data-v"));
+  else if (a == "atab") showAtab(el.getAttribute("data-v"));
+  else if (a == "annopen") send("annopen");
+  else if (a == "anndismiss") { if (S.ann) ANN_HID = S.ann.id; bodyCls("hasann", false); send("anndismiss"); }
+  else if (a == "scadd") { SC_KEY = ""; send("sched|add"); }
+  else if (a == "scdel") { SC_KEY = ""; send("sched|del|" + el.getAttribute("data-i")); }
+  else if (a == "scon") send("sched|on|" + el.getAttribute("data-i"));
+  else if (a == "scbot") send("sched|bot|" + el.getAttribute("data-i"));
+  else if (a == "scday") send("sched|day|" + el.getAttribute("data-i") + "|" + el.getAttribute("data-d"));
   else if (a == "bkey") send("rebind|" + id + "." + el.getAttribute("data-k"));
   else if (a == "bkreset") send("bkeyreset|" + id);
   else if (a == "fvar") { if (!statusOf("fishing").on) send("fvar|" + el.getAttribute("data-v")); }
@@ -1379,6 +1489,7 @@ document.onkeydown = function(ev){
     else if (t.id == "pic_url") picSave();
     else if (t.id == "orn_url") ornSave();
     else if (t.id == "dc_url") dcSave();
+    else if (t.className == "sct") { try { t.blur(); } catch (e2) { schTime(t); } }
     else if (t.id == "tm_val") tmSave();
     else { savePrice(); try { t.blur(); } catch (e) {} }
     return false;
@@ -1473,6 +1584,13 @@ var AR = {
  "Picture search":"بحث بالصور","your screen size":"حجم شاشتك","Stop the bot to switch":"أوقف البوت حتى تبدّل النسخة",
  "It looks for small pictures of the icon. If it can't see the icon on your screen, use Saleh.":"يبحث عن صور صغيرة للأيقونة. إذا لم يرها على شاشتك، استخدم Saleh.",
  "Looks for pictures of the green and red mouse icons, clicks while green, stops on red, and takes a short break with a camera move every few minutes.":"يبحث عن صور أيقونة الماوس الخضراء والحمراء، ويضغط ما دامت خضراء، ويتوقف عند الأحمر، ويأخذ استراحة قصيرة مع تحريك الكاميرا كل بضع دقائق.",
+ "Alerts, safety, the stop timer and the schedule":"التنبيهات والأمان ومؤقت الإيقاف والجدولة","Timer and schedule":"المؤقت والجدولة",
+ "The messages go to your own Discord channel, nowhere else.":"الرسائل تذهب إلى قناتك في ديسكورد فقط، ولا مكان غيرها.",
+ "Schedule":"الجدولة","Add a start time":"إضافة موعد تشغيل","Auto Fishing, Anti-AFK and Window Cleaner":"Auto Fishing وAnti-AFK وWindow Cleaner",
+ "No start times yet.":"لا توجد مواعيد بعد.","Click to change the bot":"اضغط لتغيير البوت","nothing planned":"لا يوجد موعد",
+ "The schedule needs this computer on, YAMA open and the game in front.":"الجدولة تحتاج الجهاز شغّالًا وYAMA مفتوحًا واللعبة في المقدمة.",
+ "Su":"ح","Mo":"ن","Tu":"ث","We":"ر","Th":"خ","Fr":"ج","Sa":"س","Hide":"إخفاء",
+ "The schedule wanted to start it, it was already running":"أرادت الجدولة تشغيله، لكنه كان يعمل بالفعل",
  "Faster":"أسرع","Slower":"أبطأ","Change grab mode":"تغيير طريقة السحب","Take the job now":"أخذ الوظيفة الآن",
  "Longer interval":"فاصل أطول","Shorter interval":"فاصل أقصر","Used by YAMA":"مستخدم في YAMA",
  "Default keys come back the next time you start the bot":"الأزرار الافتراضية ترجع عند تشغيل البوت في المرة القادمة",
@@ -1505,7 +1623,11 @@ var AR_RE = [
  [/^ Made for other screens: (.*)\.$/, " مصممة لشاشات أخرى: $1."],
  [/^(\d+) sessions?$/, "$1 جلسة"], [/^([\d,]+) jobs?$/, "$1 وظيفة"], [/^([\d,]+) fish$/, "$1 سمكة"], [/^([\d,]+) panes$/, "$1 نافذة"],
  [/^watching (\d+) bots?$/, "يراقب $1 بوت"], [/^stops in (.+)$/, "يتوقف بعد $1"], [/^(\d+) left$/, "$1 متبقية"],
- [/^Stopped at (.+)$/, "توقف عند $1"], [/^Version: (.+)$/, "النسخة: $1"], [/^New key: (.+)$/, "زر جديد: $1"],
+ [/^Stopped at (.+)$/, "توقف عند $1"],
+ [/^next: (.+)$/, function(m){ return "التالي: " + (trCore(m[1]) || m[1]); }],
+ [/^(.+) today at (.+)$/, "$1 اليوم الساعة $2"], [/^(.+) tomorrow at (.+)$/, "$1 غدًا الساعة $2"],
+ [/^(.+) on (Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday) at (.+)$/, function(m){ return m[1] + " يوم " + {Sunday:"الأحد",Monday:"الإثنين",Tuesday:"الثلاثاء",Wednesday:"الأربعاء",Thursday:"الخميس",Friday:"الجمعة",Saturday:"السبت"}[m[2]] + " الساعة " + m[3]; }],
+ [/^Started by the schedule \((.+)\)$/, "شغّلته الجدولة ($1)"], [/^Version: (.+)$/, "النسخة: $1"], [/^New key: (.+)$/, "زر جديد: $1"],
  [/^Press (.+) to bring it back$/, "اضغط $1 لإظهارها"], [/^Same as (.+)$/, "مثل $1"], [/^Version (.+) is ready$/, "الإصدار $1 جاهز"], [/^Version (.+)$/, "الإصدار $1"],
  [/^(\d+) of (\d+) bots fit$/, "$1 من $2 بوتات تناسب شاشتك"],
  [/^(\d+) leaves$/, "$1 ورقة"], [/^(\d+) oranges$/, "$1 برتقالة"], [/^(\d+) jobs? done$/, "$1 وظيفة منجزة"], [/^([\d,]+) total$/, "المجموع $1"],

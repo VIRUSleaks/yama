@@ -7,7 +7,7 @@ SetWorkingDir A_ScriptDir
 CoordMode "Mouse", "Screen"
 
 ;==============================================================================
-;   Y A M A  3.2  -  one menu for all your bots
+;   Y A M A  3.3  -  one menu for all your bots
 ;
 ;   Default hotkeys (change them in Settings - they are saved in yama_settings.ini):
 ;   Insert             show / hide this menu
@@ -23,7 +23,7 @@ if !A_IsAdmin {
     ExitApp
 }
 
-YAMA_VERSION := "3.2"
+YAMA_VERSION := "3.3"
 
 ; ---- remote updates --------------------------------------------------------
 ; The folder online that holds version.ini and every YAMA file (GitHub "raw" link).
@@ -84,7 +84,7 @@ LoadPrices()
 WIZ_DONE := IniRead(INI, "user", "wizard", "0") = "1"
 SUMMARY := "null"
 SUM_ID := 0
-UPD := {state: "none", ver: "", notes: [], files: [], pct: 0, msg: ""}
+UPD := {state: "none", ver: "", notes: [], files: [], pct: 0, msg: "", base: ""}
 
 ; ---- 3.0: language, sounds, safety, Discord alerts, stop timer, statistics ----
 LANG := (IniRead(INI, "options", "lang", "en") = "ar") ? "ar" : "en"
@@ -111,6 +111,17 @@ NEWS := "null"                               ; "what's new" window after an upda
 NEWS_ID := 0
 STATS := "null"                              ; Statistics page
 STATS_RANGE := ""
+
+; ---- 3.3: announcement from version.ini, start schedule ----
+ANN := {id: IniRead(INI, "remote_news", "id", ""), type: IniRead(INI, "remote_news", "type", "info")
+    , text: IniRead(INI, "remote_news", "text", ""), button: IniRead(INI, "remote_news", "button", "")
+    , link: IniRead(INI, "remote_news", "link", "")}
+ANN_ON := false                              ; the bar is on screen (the window is 40 px taller)
+ANN_H := 40
+SCHED_BOTS := ["fishing", "afk", "cleaner"]  ; bots that need nobody at the keyboard
+SLIDER_DEF := Map("weed", 1, "orange", 1, "cleaner", 3, "fishing", 6, "afk", 1)
+TOGGLE_DEF := Map("weed", 1, "orange", 1, "afk", 1)
+SCHED := LoadSched()
 
 ; ---- login (only for looks: no checking) ----
 USER_NAME := IniRead(INI, "user", "name", "")
@@ -182,7 +193,7 @@ PushState()
 SetTimer(PollCmd, 30)
 SetTimer(PushState, 500)
 SetTimer(() => CheckUpdate(false), -4000)   ; once, a few seconds after start
-SetTimer(AutoCheck, 1800000)                 ; then every 30 minutes
+SetTimer(AutoCheck, 600000)                  ; then every 10 minutes (updates and announcements)
 SetTimer(SafetyTick, 300)                    ; auto pause, watchdog, stop timer, hourly report
 SetTimer(DiscordReap, 1000)                  ; finishes Discord messages in the background
 ShowLocalNews()
@@ -277,6 +288,26 @@ HandleCmd(line) {
             IniWrite(FISH_VARIANT, INI, "prefs", "fishing_variant")
             LogPush("fishing", "Version: " (FISH_VARIANT = "normal" ? "Normal" : "Saleh"))
         }
+        PushState()
+        return
+    }
+    if (c = "anndismiss") {
+        IniWrite(ANN.id, INI, "options", "annseen")
+        PushState()
+        return
+    }
+    if (c = "annopen") {
+        if (ANN.link = "map") {
+            if optMapIn
+                SetTimer(ShowMap, -10)
+            else
+                OpenOutside(OrnUrl())
+        } else if RegExMatch(ANN.link, "i)^https?://\S+$")
+            OpenOutside(ANN.link)
+        return
+    }
+    if (c = "sched" && p.Length >= 2) {
+        SchedCmd(p)
         PushState()
         return
     }
@@ -488,6 +519,7 @@ PushState() {
         return
     busy := true
     try {
+        AnnLayout()                       ; grow or shrink the window for the announcement bar
         bj := ""
         for id in BOT_ORDER {
             b := BOTS[id]
@@ -542,6 +574,8 @@ PushState() {
             . ',"hk":{' hj '}'
             . ',"bkeys":{' kj '}'
             . ',"fishvar":' Q(FISH_VARIANT)
+            . ',"ann":' AnnJson()
+            . ',"sched":' SchedJson()
             . ',"capture":' Q(CAPTURE)
             . ',"hkmsg":' Q(HKMSG) ',"hkmsgKey":' Q(HKMSG_KEY)
             . ',"opts":{"hide":' (optHide ? 1 : 0) ',"multi":' (optMulti ? 1 : 0) ',"overlay":' (optOverlay ? 1 : 0) '}'
@@ -1194,8 +1228,9 @@ CheckUpdate(manual) {
     }
     tmp := A_Temp "\yama_version.ini"
     try FileDelete(tmp)
+    base := FreshBase()                      ; the newest upload, never an old copy
     try {
-        Download(UPDATE_BASE "version.ini?t=" A_Now A_TickCount, tmp)
+        Download(base "version.ini?t=" A_Now A_TickCount, tmp)
     } catch {
         if manual {
             UPD.state := "checkfail"
@@ -1224,11 +1259,13 @@ CheckUpdate(manual) {
             IniWrite(rv, INI, "remote", key)
     }
     LoadPrices()
+    ReadNews(tmp)
 
     if (ver = YAMA_VERSION && NEWS = "null" && WIZ_DONE && IniRead(INI, "options", "seenver", "") != YAMA_VERSION)
         SetNews(SectionValues(tmp, "notes"))
     if VerNewer(ver, YAMA_VERSION) {
         UPD.state := "available"
+        UPD.base := base
         UPD.ver := ver
         UPD.notes := SectionValues(tmp, "notes")
         UPD.files := SectionValues(tmp, "files")
@@ -1272,7 +1309,7 @@ DoUpdate() {
         PushState()
         Sleep 15
         try {
-            Download(UPDATE_BASE StrReplace(f, " ", "%20") "?t=" A_TickCount, dst)
+            Download(((UPD.base != "") ? UPD.base : UPDATE_BASE) StrReplace(f, " ", "%20") "?t=" A_TickCount, dst)
         } catch {
             return UpdFail("Could not download " f ". Try again later.")
         }
@@ -1528,6 +1565,7 @@ SafetyTick() {
     }
 
     TimerTick(running)
+    SchedTick()
 
     ; ---- Discord: report every hour while bots run ----
     if (DC.hourly && DC.url != "" && running.Length && DC.lastHour && A_TickCount - DC.lastHour >= 3600000) {
@@ -1926,5 +1964,192 @@ WriteBotKeys(id) {
             f.Write(d[1] "=" BotKey(id, d[1]) "`n")
         f.Close()
     }
+}
+
+
+;==============================================================================
+;   3.3 - instant updates, announcements, start schedule
+;==============================================================================
+
+; ------------------------------- instant updates -----------------------------
+; raw.githubusercontent.com keeps an old copy of a file for up to 5 minutes after you upload.
+; Asking GitHub for the id of the newest upload first, and reading the files by that id,
+; always gives the new files. If GitHub does not answer, the normal address is used.
+FreshBase() {
+    if !RegExMatch(UPDATE_BASE, "i)^https://raw\.githubusercontent\.com/([^/]+)/([^/]+)/([^/]+)/$", &m)
+        return UPDATE_BASE
+    try {
+        r := ComObject("WinHttp.WinHttpRequest.5.1")
+        r.Open("GET", "https://api.github.com/repos/" m[1] "/" m[2] "/commits/" m[3], false)
+        r.SetTimeouts(4000, 4000, 4000, 6000)
+        r.SetRequestHeader("Accept", "application/vnd.github.sha")
+        r.SetRequestHeader("User-Agent", "YAMA")
+        r.Send()
+        if (r.Status = 200) {
+            sha := Trim(r.ResponseText, " `t`r`n")
+            if RegExMatch(sha, "^[0-9a-f]{40}$")
+                return "https://raw.githubusercontent.com/" m[1] "/" m[2] "/" sha "/"
+        }
+    }
+    return UPDATE_BASE
+}
+
+; ------------------------------- announcement --------------------------------
+; [news] in version.ini: id, type (info / warning), text, button, link (map or a web link)
+ReadNews(file) {
+    id := Trim(IniRead(file, "news", "id", ""))
+    text := Trim(IniRead(file, "news", "text", ""))
+    if (text = "")
+        id := ""
+    ANN.id := id
+    ANN.text := text
+    ANN.type := (Trim(IniRead(file, "news", "type", "info")) = "warning") ? "warning" : "info"
+    ANN.button := Trim(IniRead(file, "news", "button", ""))
+    ANN.link := Trim(IniRead(file, "news", "link", ""))
+    try IniDelete(INI, "remote_news")       ; a copy, so it shows at start even without internet
+    if (id != "") {
+        for k in ["id", "type", "text", "button", "link"]
+            IniWrite(ANN.%k%, INI, "remote_news", k)
+    }
+    PushState()
+}
+
+AnnVisible() {
+    return (ANN.id != "" && ANN.text != "" && USER_NAME != "" && IniRead(INI, "options", "annseen", "") != ANN.id)
+}
+
+AnnJson() {
+    if !AnnVisible()
+        return "null"
+    return '{"id":' Q(ANN.id) ',"type":' Q(ANN.type) ',"text":' Q(ANN.text) ',"button":' Q(ANN.button) ',"link":' Q(ANN.link) '}'
+}
+
+; the bar sits above the whole menu, so the window grows by 40 px while it is shown
+AnnLayout() {
+    global ANN_ON, GH
+    on := AnnVisible()
+    if (on = ANN_ON)
+        return
+    ANN_ON := on
+    GH := 600 + (on ? ANN_H : 0)
+    try AX.Move(0, 0, GW, GH)
+    try G.Move(, , GW, GH)
+    if MAPV.on
+        try DllCall("SetWindowPos", "Ptr", MAPV.gui.Hwnd, "Ptr", 0, "Int", 0, "Int", 44, "Int", GW, "Int", GH - 44, "UInt", 0x0050)
+}
+
+; ------------------------------- start schedule ------------------------------
+; Up to 5 start times: on|HH:MM|bot|days (days: 1 = Sunday ... 7 = Saturday)
+LoadSched() {
+    list := []
+    loop 5 {
+        v := IniRead(INI, "schedule", A_Index, "")
+        p := StrSplit(v, "|")
+        if (p.Length < 4)
+            continue
+        ok := false
+        for id in SCHED_BOTS
+            if (id = p[3])
+                ok := true
+        if (!ok || !RegExMatch(p[2], "^([01]\d|2[0-3]):[0-5]\d$"))
+            continue
+        list.Push({on: p[1] = "1", t: p[2], bot: p[3], days: RegExReplace(p[4], "[^1-7]"), fired: ""})
+    }
+    return list
+}
+
+SaveSched() {
+    try IniDelete(INI, "schedule")
+    for i, it in SCHED
+        IniWrite((it.on ? 1 : 0) "|" it.t "|" it.bot "|" it.days, INI, "schedule", i)
+}
+
+SchedCmd(p) {
+    a := p[2]
+    if (a = "add") {
+        if (SCHED.Length < 5)
+            SCHED.Push({on: true, t: "02:00", bot: "fishing", days: "1234567", fired: ""})
+        return SaveSched()
+    }
+    if (p.Length < 3 || !IsInteger(p[3]) || Integer(p[3]) < 1 || Integer(p[3]) > SCHED.Length)
+        return
+    i := Integer(p[3]), it := SCHED[i]
+    if (a = "del")
+        SCHED.RemoveAt(i)
+    else if (a = "on")
+        it.on := !it.on
+    else if (a = "time" && p.Length >= 4 && RegExMatch(p[4], "^([01]?\d|2[0-3]):([0-5]\d)$", &m)) {
+        it.t := Format("{:02}:{:02}", Integer(m[1]), Integer(m[2]))
+        it.fired := ""
+    } else if (a = "bot") {
+        k := 1
+        for j, id in SCHED_BOTS
+            if (id = it.bot)
+                k := j
+        it.bot := SCHED_BOTS[Mod(k, SCHED_BOTS.Length) + 1]
+    } else if (a = "day" && p.Length >= 4 && RegExMatch(p[4], "^[1-7]$")) {
+        it.days := InStr(it.days, p[4]) ? StrReplace(it.days, p[4]) : it.days p[4]
+        d := ""
+        loop 7                                   ; keep them in order
+            if InStr(it.days, A_Index)
+                d .= A_Index
+        it.days := d
+    }
+    SaveSched()
+}
+
+; called by the safety loop: start a bot when its minute comes
+SchedTick() {
+    if (USER_NAME = "" || !SCHED.Length)
+        return
+    now := FormatTime(, "HH:mm"), key := FormatTime(, "yyyyMMdd") now
+    for it in SCHED {
+        if (!it.on || it.t != now || !InStr(it.days, A_WDay) || it.fired = key)
+            continue
+        it.fired := key
+        b := BOTS[it.bot]
+        if IsRunning(b) {
+            LogPush(b.id, "The schedule wanted to start it, it was already running")
+            continue
+        }
+        sel := b.sel ? b.sel : SLIDER_DEF[b.id]
+        tg := (b.tgOn >= 0) ? b.tgOn : (TOGGLE_DEF.Has(b.id) ? TOGGLE_DEF[b.id] : 0)
+        StartBot(b, sel, tg)
+        LogPush(b.id, "Started by the schedule (" it.t ")")
+        if DC.timer
+            DcSend(BOT_NAMES[b.id] " started", "The schedule started it at " it.t ".", AccentInt())
+    }
+}
+
+SchedNext() {
+    static days := ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
+    best := "", bestTs := ""
+    for it in SCHED {
+        if (!it.on || it.days = "")
+            continue
+        loop 8 {
+            dt := DateAdd(A_Now, A_Index - 1, "Days")
+            wd := Integer(FormatTime(dt, "WDay"))
+            if !InStr(it.days, wd)
+                continue
+            ts := FormatTime(dt, "yyyyMMdd") StrReplace(it.t, ":") "00"
+            if (DateDiff(ts, A_Now, "Seconds") <= 0)
+                continue
+            if (bestTs = "" || DateDiff(ts, bestTs, "Seconds") < 0) {
+                bestTs := ts
+                when := (A_Index = 1) ? "today" : (A_Index = 2 ? "tomorrow" : "on " days[wd])
+                best := BOT_NAMES[it.bot] " " when " at " it.t
+            }
+            break
+        }
+    }
+    return best
+}
+
+SchedJson() {
+    ij := ""
+    for it in SCHED
+        ij .= (ij = "" ? "" : ",") '{"on":' (it.on ? 1 : 0) ',"t":' Q(it.t) ',"bot":' Q(it.bot) ',"days":' Q(it.days) '}'
+    return '{"items":[' ij '],"next":' Q(SchedNext()) '}'
 }
 

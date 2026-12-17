@@ -66,6 +66,12 @@ out := "[yama]`r`nversion=" ver "`r`nornament=" orn "`r`n`r`n[prices]`r`nweed_pa
 for i, n in notes
     if (Trim(n) != "")
         out .= i "=" Trim(n) "`r`n"
+; keep the announcement that is already in version.ini
+newsTxt := ""
+try newsTxt := IniRead(vfile, "news")
+out .= "`r`n[news]`r`n; an announcement shown at the top of YAMA. Give each new one a new id.`r`n; id=1`r`n; type=info        (info or warning)`r`n; text=Your message here`r`n; button=Open map    (optional)`r`n; link=map           (map, or a web link starting with https://)`r`n"
+if (Trim(newsTxt) != "")
+    out .= Trim(newsTxt, "`r`n") "`r`n"
 out .= "`r`n[files]`r`n"
 for i, f in files
     out .= i "=" f "`r`n"
